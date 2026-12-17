@@ -20,7 +20,7 @@ void func_001C8AD8(u8 *arg0) {
     if (st == 1) {
         *(u8 *)(arg0 + 1) = 2;
     } else if (st == 0) {
-        func_001C8F00(1);
+        func_001C8F00((s32)arg0);
         *(u8 *)(arg0 + 1) = *(u8 *)(arg0 + 1) + 1;
     } else if (st == 2) {
         t = func_001C91F0((s32)arg0);

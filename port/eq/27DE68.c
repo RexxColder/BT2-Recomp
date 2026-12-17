@@ -7,13 +7,13 @@ void GfxPostQuad_Set(u8 *a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32
 
 /* 0x0027DE68: builds a GS/DMA packet list (16 qwords of quads plus a
  * fixed header and trailer) at the Dma_BeginDirect buffer. */
-s32 func_0027DE68(s32 a0, s32 a1, s32 a2, s32 a3, s32 t0, s32 t1) {
+s32 func_0027DE68(s32 a0, s32 a1, s32 a2, s64 a3, s32 t0, s32 t1) {
     u8 frame[0x80];
     u8 *s3;
     u8 *s5;
     s64 s0;
     s64 s1;
-    s32 s2;
+    s64 s2;
     s32 s4;
     s32 s6;
     s32 v14;
@@ -81,7 +81,7 @@ s32 func_0027DE68(s32 a0, s32 a1, s32 a2, s32 a3, s32 t0, s32 t1) {
         nx = v14 + 0x20;
         sa3 = (s16)v14;
         st1 = (s16)nx;
-        st3 = s2;
+        st3 = (s32)s2;
         v14 = nx;
         s2 += 0x20;
         cnt -= 1;

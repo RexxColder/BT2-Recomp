@@ -285,8 +285,11 @@ propios; los bindings se cambian desde la pestaña Controls de F1.
 
 El detalle de bugs/features vive en el árbol de trabajo (no versionado). Resumen:
 
-- **Abiertos conocidos:** B30 (la niebla por profundidad del pase `dclut` en GL usa mal la escala de z) y la
-  niebla/fade del borde del mundo (F1 de features).
+- **Abiertos conocidos:** B30 (la niebla por profundidad del pase `dclut` en GL usa mal la escala de z), la
+  niebla/fade del borde del mundo (F1 de features) y la capa de efectos/ki en widescreen (ver abajo).
+- **Widescreen (preexistente desde v1.0.0):** en peleas, una capa de efectos (ki/aura) se dibuja sin estirarse
+  al ancho 16:9 y queda como una pantalla 4:3: aparecen dos costuras verticales cerca de los bordes izquierdo y
+  derecho. Con Aspecto 4:3 (`BT2_WIDE=0` o F1) desaparece. En investigación.
 - **Windows x64:** build de vista previa probado bajo Wine 11.23 (juego e instalador GUI); falta validar en
   Windows real.
 - **Pendiente de confirmar:** el ultimate de Roshi (B27), el UB de la 2.ª pelea (B19) y algunos arreglos que ya

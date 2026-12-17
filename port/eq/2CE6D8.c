@@ -10,7 +10,7 @@ s32 func_002CE6D8(s32 arg0) {
 
     var_v0 = 0;
     if (*(s32 *)((u8 *)arg0 + 0x48) != 1) {
-        var_v0 = func_002CE760(1);
+        var_v0 = func_002CE760((s32)arg0);
         if (var_v0 == 0) {
             *(s32 *)((u8 *)arg0 + 0x4C) = 0;
             *(s32 *)((u8 *)arg0 + 0x48) = 0;
