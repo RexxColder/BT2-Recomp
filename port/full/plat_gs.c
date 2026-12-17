@@ -160,7 +160,13 @@ void Port_VBlank(void) {
         exit(0);
     }
     { extern void Port_DemoTick(void); Port_DemoTick(); }   /* plat_demo.c: BT2_DEMO=1 */
+    /* En Windows el C del juego usa sysv_abi: el handler guardado es una direccion PS2 parcheada con un jmp a C
+       nativo; hay que invocarlo con esa ABI. */
+#if defined(_WIN32)
+    if (sVsyncHandler) ((s32 (__attribute__((sysv_abi)) *)(s32))(uintptr_t)sVsyncHandler)(0);
+#else
     if (sVsyncHandler) ((s32 (*)(s32))(uintptr_t)sVsyncHandler)(0);
+#endif
 }
 s32 sceGsSyncV(u32 mode) { (void)mode; Port_VBlank(); return 0; }
 

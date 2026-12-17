@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "port/tools"))
 TRACE = bool(os.environ.get("BT2_TRACE_BUILD"))   # build instrumentado: ver build_full.py y port/full/plat_trace.c
 # BT2_TARGET=win: el PE de Windows con mingw-w64 cruzado (objetos de BT2_TARGET=win build_full.py, port/full/win/,
 # dependencias en port/build/win/ que baja scripts/win_deps.sh). Salida: port/build/win/full/bt2full.exe.
@@ -88,6 +89,8 @@ def nm_all(objs):
 
 HOSTDEF = set()   # strong
 TEMPDEF = set()   # weak (temp_stubs.c): se usan solo si ningun objeto define el simbolo   # simbolos definidos por port/full/plat_*.c (capa de plataforma): ganan a stubs
+HOST_SRC = None   # Windows: copias de host_sources() con las funciones de frontera en sysv_abi
+GS_SRC_MAP = {}   # Windows: original -> copia transformada de port/full/gs/*.c
 
 
 def host_sources():
@@ -114,7 +117,7 @@ def host_syms():
     ga = subprocess.run([CC, "-print-libgcc-file-name"], capture_output=True, text=True).stdout.strip()
     s |= {l.split()[-1] for l in subprocess.run([NM, "--defined-only", ga], capture_output=True, text=True).stdout.splitlines() if len(l.split()) == 3 and l.split()[1] in "TtDdRr"}
     # lo que define el propio port/full/*.c (compat.c: __divdi3...) cuenta como del host
-    for c in host_sources():
+    for c in (HOST_SRC if WIN and HOST_SRC is not None else host_sources()):
         o = OUT / "hostobj" / (c.stem + ".o")
         o.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run([CC, "-c", "-w", "-O1", "-m64", "-fno-pie", *WININC, *(["-DBT2_GS"] if WIN else [])] + (["-DBT2_FALLBACK"] if FALLBACK else []) + [str(c), "-o", str(o)], check=True)
@@ -210,7 +213,8 @@ def build_renderer():
     todo, objs = [], []
     TP = ROOT / "port/third_party/imgui"
     # gs/snd_adx.c / snd_se.c (sonido de BT3) quedan fuera: el sonido de BT2 es port/full/plat_snd_adx.c y plat_snd_se.c
-    srcs = [(c, CC, ["-std=gnu11", "-O2"]) for c in sorted(GS.glob("*.c")) if c.name not in ("plat_settings_bt3.c", "snd_adx.c", "snd_se.c")]
+    gs_c = [GS_SRC_MAP.get(c, c) if WIN else c for c in sorted(GS.glob("*.c")) if c.name not in ("plat_settings_bt3.c", "snd_adx.c", "snd_se.c")]
+    srcs = [(c, CC, ["-std=gnu11", "-O2"]) for c in gs_c]
     srcs += [(c, CXX, ["-std=c++17", "-O2"]) for c in [GS / "ui.cpp", *sorted(TP.glob("imgui*.cpp"))] if not c.name.startswith("imgui_impl_sdlgpu3_shaders")]
     for c, cc, fl in srcs:
         o = OBJ / (("im_" if c.parent == TP else "") + c.stem + ".o")
@@ -252,6 +256,26 @@ def main():
         m = HEX.match(n)
         if m: return int(m.group(2), 16)
         return names.get(n)
+
+    # --- Windows (BT2_TARGET=win): el C del juego usa sysv_abi. La capa host que el juego llama (por nombre o por
+    # la tabla full_funcs) se compila con copias anotadas sysv_abi; CRT/SDL/ffmpeg siguen ms_abi.
+    global HOST_SRC, GS_SRC_MAP
+    if WIN:
+        import win_abi
+        hcand = win_abi.host_candidate_names(ROOT)
+        hsysv = set(und) & hcand
+        for n in hcand:
+            a = addr_of(n)
+            if a is not None and a in fm: hsysv.add(n)
+        hsysv.discard("main")
+        # las funciones variadic del host (bt2_fightlog_note) no pueden ser sysv_abi (va_start con clang/GCC):
+        # quedan ms_abi, igual que sus declaraciones en el C del juego (estan en msabi_externals.txt)
+        hsysv -= win_abi.variadic_def_names(win_abi.host_candidate_files(ROOT))
+        HOST_SRC = win_abi.transform_c_files(ROOT, host_sources(), hsysv, OUT / "hostsrc")
+        gs_files = sorted((ROOT / "port/full/gs").glob("*.c")) + [ROOT / "port/full/gs/plat_settings_bt3.c"]
+        gs_new = win_abi.transform_c_files(ROOT, gs_files, hsysv, OUT / "gssrc")
+        GS_SRC_MAP = dict(zip(gs_files, gs_new))
+        print(f"ABI Windows: {len(hsysv)} funciones del host en sysv_abi (frontera y tabla full_funcs)", flush=True)
 
     # --- 1. direccion canonica de cada funcion definida
     per_obj = collections.defaultdict(list)
@@ -435,10 +459,9 @@ def main():
         if n not in stubs:
             sl.append(stubline(n, a))
     for a, nm in sorted(libc_used.items()):
-        if WIN:   # la funcion de libc vive en una DLL: salto por la tabla de importacion
-            sl.append(f'__asm__(".text\\n.globl bt2l_{nm}\\nbt2l_{nm}:\\njmp *__imp_{nm}(%rip)\\n");')
-        else:
-            sl.append(f'__asm__(".text\\n.globl bt2l_{nm}\\n.type bt2l_{nm},@function\\nbt2l_{nm}:\\njmp {nm}@PLT\\n");')
+        if WIN:
+            continue   # port/full/win/libc_sysv.c define bt2l_* con entrada sysv_abi y llaman a la libc ms_abi
+        sl.append(f'__asm__(".text\\n.globl bt2l_{nm}\\n.type bt2l_{nm},@function\\nbt2l_{nm}:\\njmp {nm}@PLT\\n");')
     (OUT / "stubs.c").write_text("\n".join(sl) + "\n")
     # lista de funciones DEL JUEGO con stub temporal (devuelven 0): se regenera en cada enlace
     gl = sorted((a, n) for a, n in stubsym.items() if (a < GAME_END or a >= OVL_LO) and n not in HOSTDEF and n not in TEMPDEF)

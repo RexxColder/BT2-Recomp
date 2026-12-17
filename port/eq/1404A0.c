@@ -3,7 +3,7 @@
 void Vu0Screen_StoreMtx(void *arg0, s64 arg1);
 void sceVu0InterVectorXYZ(f32 farg0, void *arg0, s64 *arg1, void *arg2);
 void func_00141DD0(void *arg0, void *arg1, void *arg2);
-void func_00140FA0(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8, s32 arg9);
+void func_00140FA0(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, void * arg8, s32 arg9);
 extern u8 D_0036DD30[] __attribute__((section(".data")));
 extern u8 D_002C3630[] __attribute__((section(".data")));
 extern u8 *gEftDust;

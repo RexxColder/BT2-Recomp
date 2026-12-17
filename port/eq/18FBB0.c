@@ -1,6 +1,6 @@
 #include "common.h"
 
-void func_0018F080(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8);
+void func_0018F080(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, void * arg6, s32 arg7, s32 arg8);
 void func_0018FC58(s32 arg0, s32 arg1, s32 arg2);
 extern u8 *D_003877BC;
 

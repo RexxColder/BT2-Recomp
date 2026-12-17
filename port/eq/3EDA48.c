@@ -32,7 +32,7 @@ void func_2495A8(u8 *layer, void *handle, u8 *arg2, s32 arg3);
 void func_249778(u8 *layer, void *handle, u8 *arg2, s32 arg3);
 void func_2498D8(u8 *layer, void *handle, s32 arg2);
 void func_003EC910(u8 *layer, void *handle, s32 arg2, s32 arg3);
-void func_003ECB28(u8 *layer, void *handle, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7);
+void func_003ECB28(u8 *layer, void *handle, s32 arg2, s32 arg3, s32 arg4, s32 arg5, void * arg6, s32 arg7);
 s32 func_2A0EA8(s32 arg0);
 void func_24C060(void);
 

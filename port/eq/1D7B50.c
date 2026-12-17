@@ -11,7 +11,7 @@ s32 func_00126560(void);
 void func_00312650(s32 arg0, s32 arg1, s32 arg2);
 void func_00129DE0(f32 farg0, s32 arg0, s32 arg1, s32 arg2);
 void func_001DA3E8(s32 arg0, s32 arg1, s32 arg2);
-void func_001DAF18(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8,
+void func_001DAF18(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, void * a7, s32 a8,
                    f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7);
 
 /* cvt.w.s truncates toward zero; values >= 2^31 are split and the top bit is set back */

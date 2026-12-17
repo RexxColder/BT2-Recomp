@@ -3,7 +3,7 @@
 void Vec4_Set(f32 *out, f32 x, f32 y, f32 z, f32 w);
 void Vu0Screen_StoreMtx(f32 *m);
 s32 func_00126598(s32 arg0);
-void func_0018D7C8(u8 *a0, f32 *a1, f32 *a2, f32 *a3, u8 *t0, s32 t1, u8 t2, s32 t3, s32 st0, s32 st8);
+void func_0018D7C8(u8 *a0, f32 *a1, f32 *a2, f32 *a3, u8 *t0, s32 t1, u8 t2, s32 t3, s32 st0, void * st8);
 
 void func_0018D4F0(u8 *arg0, s32 arg1, s32 arg2) {
     f32 mtx[16];

@@ -15,8 +15,9 @@ Port nativo a PC de *Dragon Ball Z: Budokai Tenkaichi 2* (PS2), **por recompilac
 > poco.
 >
 > **Esto es un WIP y los bugs son esperados.** Andan los menús, Dueling, Ultimate Battle, Dragon Adventure, las
-> peleas por equipos, la memory card, los videos y el audio. Todavía faltan el build de Windows y varios arreglos
-> de traducción/renderer (ver [Estado](#estado--limitaciones-conocidas)). Si algo se rompe, es parte del proceso.
+> peleas por equipos, la memory card, los videos y el audio. El build de Windows x64 es una vista previa (probado
+> bajo Wine; falta validarlo en Windows real) y todavía faltan varios arreglos de traducción/renderer (ver
+> [Estado](#estado--limitaciones-conocidas)). Si algo se rompe, es parte del proceso.
 
 ## Próximos pasos (roadmap)
 
@@ -35,24 +36,26 @@ Tenkaichi3Decomp, y sobre esa base las opciones propias y el netplay.
 
 - **Tu propia copia del juego.** Edición NTSC-U (`SLUS_214.41` / `SLUS-21441`). Opcional: edición PAL
   (`SLES-54164` / `SLES_541.64`) para los textos y las texturas de menú multiidioma.
-- **Linux x86-64.** Probado en Arch Linux. Windows está en progreso, todavía no soportado.
+- **Linux x86-64** (build nativo y AppImage portable) o **Windows 10/11 x86-64** (vista previa; probado bajo
+  Wine).
 - **GPU con OpenGL 3.3 core o Vulkan.** También hay un renderer por software de referencia.
 - **Para compilar:** clang, Python 3.11+, SDL3, ffmpeg (libav*), zstd, ninja/cmake, pkg-config y el toolchain
-  MIPS del decomp. El detalle está en [Build](#build).
+  MIPS del decomp; para el cruce a Windows, mingw-w64. El detalle está en [Build](#build).
 
-### Versiones probadas (Linux x86-64)
+### Versiones probadas
 
 | Dependencia | Versión probada | Nota |
 |---|---:|---|
-| clang | 23.1.4 | |
-| Python | 3.14.9 | mínimo 3.11 |
-| SDL3 | 3.4.18 | |
-| ffmpeg | 9.0.2 (libavcodec 63.1.102, libavformat 63.1.102, libswscale 10.1.102, libavutil 61.1.102) | |
-| zstd | 1.5.7 | |
+| clang | 23.1.7 | |
+| Python | 3.14.10 | mínimo 3.11 |
+| SDL3 | 3.4.22 | AppImage: 3.4.18 |
+| ffmpeg | 9.1 (libavcodec 63.24.100, libavformat 63.16.100, libswscale 10.5.100, libavutil 61.19.100) | AppImage: 8.0 |
+| zstd | 1.6.0 | |
 | ninja | 1.13.2 | |
-| cmake | 4.4.5 | |
-| pkg-config | 3.0.10 | |
+| cmake | 4.5.1 | |
+| pkg-config | 3.0.11 | |
 | gcc | 16.2.1 | sólo para el relleno de PS2Recomp |
+| mingw-w64 | gcc 16.2.0 | cruce a Windows; probado con Wine 11.23 |
 | binutils MIPS | 2.40 (kit); 2.47 probado en el build limpio | |
 | splat64 | 0.50.0 | en `.venv` |
 | systemd | 262 | opcional para `scripts/capped.sh` |
@@ -61,6 +64,19 @@ Tenkaichi3Decomp, y sobre esa base las opciones propias y el netplay.
 Otras versiones pueden funcionar; estas son las probadas.
 
 ## Cómo se juega hoy
+
+### Releases
+
+- **Linux x86-64 (AppImage portable):** `BT2-linux-x86_64-v1.1.0.tar.gz`; descomprimilo y ejecutá
+  `./BT2/BT2.AppImage`. La primera vez abre el instalador (elegí tu ISO USA); `--setup` lo reabre. Los datos
+  quedan al lado del AppImage: `gamedata/`, `saves/`, `textos/`, `logs/`. Corre en glibc 2.35+ (Ubuntu 22.04,
+  Debian 12 en adelante); sin FUSE 2 usá `--appimage-extract-and-run`.
+- **Windows 10/11 x64 (vista previa):** `BT2-windows-x86_64-v1.1.0.zip`; descomprimilo y ejecutá
+  `bt2-setup.exe`: elegí tu ISO USA, instalá y hacé clic en Jugar (también acepta `--install ...` por consola).
+  `bt2full.exe` arranca directo si ya hay datos; F1 = ajustes, F11 = pantalla completa. Está probado bajo Wine;
+  falta validarlo en Windows real.
+
+### Desde el repo (Linux)
 
 La **app de setup (F7)** está en `setup/`: ventana SDL3 + ImGui y el mismo instalador en modo consola. Lee tu
 propia ISO9660 sin montarla ni usar `7z`, verifica el SHA-1 de `SLUS_214.41` y de `BIN/DBZP.BIN`, copia
@@ -139,11 +155,38 @@ scripts/capped.sh 12G python3 port/tools/build_full.py --jobs 4
 scripts/capped.sh 8G python3 port/tools/link_full.py
 ```
 
-### Windows (en progreso, no soportado todavía)
+### Windows x64 (mingw-w64 cruzado, vista previa)
 
-La vía planificada es **mingw-w64 cruzado desde Linux**, igual que Tenkaichi3Decomp. **MSVC no** es viable: el
-enlace usa ~6.200 símbolos absolutos y la RAM de la PS2 mapeada en la dirección 0 del proceso. Los bloqueantes
-conocidos están en `port/full/mem.c` (`mmap` en 0, `ucontext`, `sigaction`). El plan de fases vive en el árbol de trabajo (no versionado).
+Desde Linux, con mingw-w64 y Python 3.11+:
+
+```sh
+scripts/win_deps.sh                                   # SDL3 y ffmpeg win64 en port/build/win/ (versiones fijas + sha256)
+BT2_TARGET=win python3 port/tools/build_full.py --jobs 4
+BT2_TARGET=win python3 port/tools/link_full.py
+```
+
+Además se compila el mismo instalador GUI para Windows (`setup/` en SDL3 + ImGui, subsistema GUI con modo
+consola si se lanza desde `cmd`/PowerShell):
+
+```sh
+./setup/build_win.sh                                  # -> setup/build-win/bt2-setup.exe
+```
+
+La salida es `port/build/win/full/bt2full.exe` y `setup/build-win/bt2-setup.exe`, junto con las DLLs (SDL3,
+ffmpeg, runtime de mingw). `BT2_VERSION=v1.1.0 scripts/package_windows.sh` arma el zip del release con los dos
+`.exe`, las DLLs, el instalador y los textos.
+
+Cómo funciona: el C del juego (prototipos mezclados `s32`/punteros, convención SysV de Linux/PS2) se compila con
+`sysv_abi`, igual que la capa host que el juego llama; la CRT, SDL3, ffmpeg y el puente del relleno quedan en
+`ms_abi` (`port/tools/win_abi.py`, `port/full/win/`, `port/full/recomp_shim.cpp`). La RAM de la PS2 vive en la
+sección `.ps2ram` del PE (0x100000..0x2000000) y los registros/scratchpad se reservan con `VirtualAlloc` en su
+dirección PS2.
+
+El instalador de Windows es el mismo `setup/` compilado con mingw-w64 (`bt2-setup.exe`): ventana SDL3 + ImGui
+para elegir la ISO, instalar con progreso, agregar los idiomas con la ISO PAL y lanzar el juego; también acepta
+`--install`, `--check`, `--list`, `--add-eu` y `--play` por consola. Probado bajo **Wine 11.23** (Linux x86-64)
+entrando a gameplay y con el instalador (instalación sintética y lanzamiento); **falta probarlo en Windows real**.
+`setup/install.py` (Python 3) sigue como alternativa por consola.
 
 ### Otras plataformas
 
@@ -171,6 +214,9 @@ No planificadas por ahora. El port es x86-64 solamente.
   Se cambia en la ventana F1 o con `BT2_ASPECT=4:3` / `BT2_WIDE=0`.
 - **Renderizador GS propio:** OpenGL 3.3 core y Vulkan (backend SDL3 GPU), más un GS por software de referencia
   para diagnóstico.
+- **Limitador de FPS y renderer (F1 → Video):** FPS en menús (30–120; 60 = original) y peleas (15–60; 30 =
+  original), guardado en `bt2_settings.txt` (`fps_menu`, `fps_pelea`); selector de renderer OpenGL/Vulkan para
+  el próximo arranque.
 - **Autoguardado:** el juego pregunta si guardar/sobrescribir y el port contesta que sí. Está encendido por
   defecto; se apaga con `BT2_AUTOSAVE=0` o `autosave=0` en `bt2_settings.txt`.
 - **Saltar intro:** saltea los logos y el opening del arranque (unos 2 minutos), sin tocar el título, el menú ni
@@ -227,11 +273,11 @@ propios; los bindings se cambian desde la pestaña Controls de F1.
 
 | Plataforma / función | Estado |
 |---|---|
-| Linux x86-64 | ✅ soportado |
-| Windows | ❌ en progreso (plan en el árbol de trabajo) |
+| Linux x86-64 | ✅ soportado (nativo y AppImage) |
+| Windows x86-64 | ⚠️ vista previa (mingw-w64; probado bajo Wine, falta Windows real) |
 | Multijugador / split-screen | ⚠️ implementado, sin verificar a fondo |
 | Multiidioma | ✅ con ISO PAL |
-| Instalador / setup app | ✅ nativo, GUI + consola (`setup/`) |
+| Instalador / setup app | ✅ nativo, GUI + consola (`setup/`; Linux y Windows) |
 | Vulkan | ✅ backend SDL3 GPU |
 | Renderer por software | ✅ referencia, sin widescreen |
 
@@ -239,8 +285,10 @@ propios; los bindings se cambian desde la pestaña Controls de F1.
 
 El detalle de bugs/features vive en el árbol de trabajo (no versionado). Resumen:
 
-- **Abiertos conocidos:** B30 (la niebla por profundidad del pase `dclut` en GL usa mal la escala de z), la
-  niebla/fade del borde del mundo (F1 de features) y el build de Windows.
+- **Abiertos conocidos:** B30 (la niebla por profundidad del pase `dclut` en GL usa mal la escala de z) y la
+  niebla/fade del borde del mundo (F1 de features).
+- **Windows x64:** build de vista previa probado bajo Wine 11.23 (juego e instalador GUI); falta validar en
+  Windows real.
 - **Pendiente de confirmar:** el ultimate de Roshi (B27), el UB de la 2.ª pelea (B19) y algunos arreglos que ya
   están en el C.
 - **En proceso:** el decomp matching byte a byte y el reemplazo de las ~633 funciones de relleno de PS2Recomp

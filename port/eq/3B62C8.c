@@ -3,8 +3,8 @@
 void func_00312710(u8 *a0, u8 *a1);
 s32 func_00277E68(s32 a0);
 s32 func_003B5910(s32 a0, s32 a1, s32 a2);
-s32 func_003B6608(u8 *a0, u8 *a1, u8 *a2, u8 *a3, s32 t0, s32 t1, s32 t2, s32 t3,
-                  f32 *c0, f32 *c1, f32 *c2, f32 *c3, u64 extra, s32 one, s32 a15);
+s32 func_003B6608(u8 *a0, u8 *a1, u8 *a2, u8 *a3, s32 t0, s32 t1, void * t2, void * t3,
+                  f32 *c0, f32 *c1, f32 *c2, f32 *c3, u64 extra, s64 one, s32 a15);
 
 /* 0x003B62C8: builds four GS-style vertices (X = 16*x + 0x7000, Y = 16*f(y) + 0x7200, W = 0xFFFFFF)
    from four source points, runs a 3B5910 check on each (any nonzero result is returned at once),

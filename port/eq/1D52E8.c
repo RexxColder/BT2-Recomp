@@ -18,7 +18,7 @@ void func_00129B28(s32 arg0, s32 arg1, s32 arg2);
 void func_00129C28(s32 arg0, s32 arg1);
 void func_001DA8B8(s32 arg0, s32 arg1);
 void func_00208798(s32 arg0, s32 arg1);
-void func_001DAF18(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8,
+void func_001DAF18(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, void * a7, s32 a8,
                    f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7);
 
 void func_001D52E8(void) {

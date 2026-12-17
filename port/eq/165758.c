@@ -50,7 +50,7 @@ s32 func_00165758(u8 *task) {
     s32 t0, t1, t2;
     f32 f;
 
-    scene = *(u8 **)(func_001F3758(0) + 0x38);
+    scene = *(u8 **)(func_001F3758((s32)task) + 0x38);
     fx = *(u8 **)(task + 0x38);
     ctx = *(u8 **)(fx + 0xB0);
     res = BtlScene_IsCharStopped(*(u8 **)ctx);

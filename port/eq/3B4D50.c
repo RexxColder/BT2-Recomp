@@ -7,13 +7,13 @@ s32 func_003B5350(u8 *a0, u8 *a1, u8 *a2);
 void func_003B5620(u8 *a0, u8 *a1, u8 *a2, s32 a3);
 void func_003B5A00(f32 f0, f32 f1, f32 f2, f32 f3, f32 f4, f32 f5, f32 f6, f32 f7,
                    u8 *a0, u8 *a1, u8 *a2, u8 *a3, u8 *t0, s32 t1, s32 t2, s32 t3,
-                   s32 s9, s32 s10, s32 s11, s32 s12, u8 *s13);
+                   s32 s9, s32 s10, void * s11, s32 s12, u8 *s13);
 void func_003B5FF8(f32 f0, f32 f1, f32 f2, f32 f3, f32 f4, f32 f5, f32 f6, f32 f7,
                    u8 *a0, u8 *a1, u8 *a2, u8 *a3, u8 *t0, u8 *t1, u8 *t2, u8 *t3,
                    s32 s9, s32 s10, s32 s11, u8 *s12);
 void func_003B62C8(f32 f0, f32 f1, f32 f2, f32 f3, f32 f4, f32 f5, f32 f6, f32 f7,
                    u8 *a0, u8 *a1, u8 *a2, u8 *a3, u8 *t0, u8 *t1, u8 *t2, s32 t3,
-                   s32 s9, s32 s10, s32 s11, u8 *s12);
+                   s64 s9, s64 s10, s32 s11, u8 *s12);
 
 /* 0x003B4D50: renderer step for the object P (a0). Two calls (func_2B8328 == 2) then a 16-byte-aligned 0x40 scratch
  * buffer with the packet quadword at buf + 0x30. The float block f12..f19 is P->0xE0/0xE4/0xF0/0xF4/0x100/0x104/

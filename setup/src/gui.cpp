@@ -725,7 +725,7 @@ void page_done()
     char game[4096];
     bool have_game = bt2_find_game(gRoot.c_str(), game, sizeof(game)) != 0;
     if (!have_game) {
-        ImGui::TextColored(kRed, "No encontré el binario del juego (port/build/full/bt2full). Compilá el port o definí BT2_GAME.");
+        ImGui::TextColored(kRed, "No encontré el binario del juego (bt2full o bt2full.exe). Compilá el port o definí BT2_GAME.");
     }
     if (!gPlayError.empty()) {
         ImGui::TextColored(kRed, "%s", gPlayError.c_str());
@@ -742,7 +742,17 @@ void page_done()
     }
     ImGui::SameLine();
     if (big_button("Abrir carpeta", false, true, 150.0f)) {
-        std::string url = "file://" + bt2_absolute(gDest);
+        std::string p = bt2_absolute(gDest);
+#ifdef _WIN32
+        for (char &c : p) {
+            if (c == '\\') {
+                c = '/';
+            }
+        }
+        std::string url = "file:///" + p;
+#else
+        std::string url = "file://" + p;
+#endif
         SDL_OpenURL(url.c_str());
     }
     ImGui::SameLine();
@@ -899,17 +909,28 @@ bool setup_window()
     io.IniFilename = nullptr;
     io.ConfigDebugHighlightIdConflicts = false; /* aviso de depuración de ImGui: no es para el jugador */
     style();
-    static const char *fonts[] = {
+    std::vector<std::string> fonts = {
         "/usr/share/fonts/TTF/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/noto/NotoSans-Regular.ttf",
         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
         "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
     };
-    for (const char *path : fonts) {
+#ifdef _WIN32
+    {
+        const char *windir = getenv("WINDIR");
+        std::string wf = std::string(windir != nullptr && windir[0] != '\0' ? windir : "C:\\Windows") + "\\Fonts\\";
+        std::vector<std::string> win;
+        for (const char *name : {"segoeui.ttf", "arial.ttf", "tahoma.ttf", "verdana.ttf"}) {
+            win.push_back(wf + name);
+        }
+        fonts.insert(fonts.begin(), win.begin(), win.end());
+    }
+#endif
+    for (const std::string &path : fonts) {
         if (file_exists(path)) {
-            gFont = io.Fonts->AddFontFromFileTTF(path, 18.0f);
-            gFontBig = io.Fonts->AddFontFromFileTTF(path, 30.0f);
+            gFont = io.Fonts->AddFontFromFileTTF(path.c_str(), 18.0f);
+            gFontBig = io.Fonts->AddFontFromFileTTF(path.c_str(), 30.0f);
             if (gFont != nullptr) {
                 io.FontDefault = gFont;
             }

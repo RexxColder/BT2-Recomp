@@ -8,6 +8,10 @@
 //
 // Códigos de salida: 0 ok, 1 error, 3 el programa del disco no es el de la edición USA sin modificar.
 #include <SDL3/SDL.h>
+#ifdef _WIN32
+#include <SDL3/SDL_main.h> /* WinMain del header de SDL3: pasa argv UTF-8 a main() (compilado como GUI) */
+#include <windows.h>
+#endif
 
 #include <csignal>
 #include <cstdio>
@@ -348,6 +352,24 @@ int cmd_play(const Options &o, const std::string &root)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    /* Exe de subsistema GUI: si lo lanzan desde cmd/PowerShell, attachar la consola del padre para que
+       --install/--check/--list/--play/--help impriman; si además hay redirección (bt.exe > log), se respeta. */
+    if (GetStdHandle(STD_OUTPUT_HANDLE) == NULL || GetStdHandle(STD_OUTPUT_HANDLE) == INVALID_HANDLE_VALUE ||
+        GetStdHandle(STD_ERROR_HANDLE) == NULL || GetStdHandle(STD_ERROR_HANDLE) == INVALID_HANDLE_VALUE) {
+        if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+            if (GetStdHandle(STD_OUTPUT_HANDLE) == NULL || GetStdHandle(STD_OUTPUT_HANDLE) == INVALID_HANDLE_VALUE) {
+                freopen("CONOUT$", "w", stdout);
+            }
+            if (GetStdHandle(STD_ERROR_HANDLE) == NULL || GetStdHandle(STD_ERROR_HANDLE) == INVALID_HANDLE_VALUE) {
+                freopen("CONOUT$", "w", stderr);
+            }
+            if (GetStdHandle(STD_INPUT_HANDLE) == NULL || GetStdHandle(STD_INPUT_HANDLE) == INVALID_HANDLE_VALUE) {
+                freopen("CONIN$", "r", stdin);
+            }
+        }
+    }
+#endif
 #ifdef SIGXFSZ
     /* Si el sistema operativo limita el tamaño de archivo, preferimos ver el error de escritura
      * ("¿disco lleno?") en vez de morir por SIGXFSZ. */

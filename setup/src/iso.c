@@ -3,7 +3,8 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
+
+#include "win_compat.h"
 
 #define ISO_SECTOR 2048u
 #define ISO_MAX_DIR_BYTES (64u * 1024u * 1024u)
@@ -177,7 +178,7 @@ int iso_read(Iso *iso, uint64_t offset, void *buf, size_t n, char *err, size_t e
         set_err(err, errsz, "la imagen del disco está incompleta (se intentó leer más allá del final).");
         return -1;
     }
-    if (fseeko(iso->f, (off_t)offset, SEEK_SET) != 0) {
+    if (bt2_fseeko(iso->f, (int64_t)offset, SEEK_SET) != 0) {
         set_err(err, errsz, "no se pudo reposicionar la lectura de la imagen del disco.");
         return -1;
     }
@@ -193,21 +194,21 @@ int iso_open(Iso *iso, const char *path, char *err, size_t errsz)
     unsigned char pvd[ISO_SECTOR];
     unsigned char *root;
     uint32_t root_lba, root_size;
-    long end;
+    int64_t end;
 
     memset(iso, 0, sizeof(*iso));
     if (path == NULL || path[0] == '\0') {
         set_err(err, errsz, "no se indicó la imagen del disco.");
         return -1;
     }
-    iso->f = fopen(path, "rb");
+    iso->f = bt2_fopen(path, "rb");
     if (iso->f == NULL) {
         char msg[ISO_PATH_MAX + 128];
         snprintf(msg, sizeof(msg), "no se puede abrir la imagen \"%s\": %s.", path, strerror(errno));
         set_err(err, errsz, msg);
         return -1;
     }
-    if (fseeko(iso->f, 0, SEEK_END) != 0 || (end = ftello(iso->f)) < 0) {
+    if (bt2_fseeko(iso->f, 0, SEEK_END) != 0 || (end = (int64_t)bt2_ftello(iso->f)) < 0) {
         set_err(err, errsz, "no se pudo medir la imagen del disco.");
         iso_close(iso);
         return -1;

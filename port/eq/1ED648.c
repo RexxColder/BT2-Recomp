@@ -3,8 +3,8 @@
 s32 func_0012B9B0(void);
 s32 func_001ED2D8(s32 arg0, s32 arg1, s32 arg2);
 void func_0012D868(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
-void func_001EDD98(s32 p0, s32 p1, s32 p2, s32 p3, s32 p4, s32 p5, s32 p6, s32 p7,
-                   s32 p8, s32 p9, s32 p10, s32 p11, s32 p12, s32 p13, s64 p14);
+void func_001EDD98(s32 p0, s32 p1, s32 p2, s32 p3, s32 p4, s32 p5, void * p6, void * p7,
+                   void * p8, s32 p9, s32 p10, s32 p11, s32 p12, s32 p13, s64 p14);
 
 /* Tests one vertex record for the clip path: the record needs a positive w-like word, both coordinates
  * within the 16-bit window, and returns 1 unless the third word is below one. */

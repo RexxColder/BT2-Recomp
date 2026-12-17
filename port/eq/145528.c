@@ -1,8 +1,8 @@
 #include "common.h"
 
 void Vu0Screen_StoreMtx(s32 arg0);
-void func_00144EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7,
-                   s32 arg8, s32 arg9, s32 arg10, s64 arg11);
+void func_00144EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, void * arg6, void * arg7,
+                   void * arg8, void * arg9, s32 arg10, s64 arg11);
 extern u8 *gEftBound;
 
 void func_00145528(u8 *arg0) {

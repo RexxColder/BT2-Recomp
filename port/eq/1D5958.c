@@ -1,7 +1,7 @@
 #include "common.h"
 
 void Vu0Screen_StoreMtx(s32 arg0);
-void func_001DAA60(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7,
+void func_001DAA60(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, void * arg6, s32 arg7,
                    f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5);
 extern u8 *D_00387E9C;
 

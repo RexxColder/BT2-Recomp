@@ -1,8 +1,8 @@
 #include "common.h"
 
 /* GUESS arity: a0/a1 are the function's own parameters, passed through; 10 args from the asm */
-s32 func_002E9688(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7,
-                  s32 arg8, s32 arg9);
+s32 func_002E9688(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, void * arg6, void * arg7,
+                  void * arg8, void * arg9);
 
 s32 func_002F6AB8(u16 *arg0, s32 arg1, s32 *arg2) {
     u8 buf[0x14];

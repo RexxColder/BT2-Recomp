@@ -3,7 +3,7 @@
 void func_00129C28(s32 arg0, s32 arg1);
 void func_0012A360(f32 farg0, s32 arg0, s32 arg1, s32 arg2);
 void func_001501C0(f32 farg0, f32 farg1, f32 farg2, f32 farg3, s32 arg0, s32 arg1, s32 arg2, s32 arg3,
-                   s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8);
+                   s32 arg4, s32 arg5, s32 arg6, void * arg7, void * arg8);
 
 void func_0014D6F0(s32 arg0, u8 *arg1, u8 **arg2) {
     u8 *s5;

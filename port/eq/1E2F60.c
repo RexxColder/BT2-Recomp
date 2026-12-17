@@ -12,7 +12,7 @@ extern void func_001E65C8(f32 *out, u8 *base, s32 idx);
 extern void func_00312680(f32 *dst, u8 *src, f32 s);
 extern s32 func_001E4258(s32 a0, s32 a1, s32 a2, s32 a3, s32 t0, s32 t1, s32 t2, s32 t3,
                          f32 f12, f32 f13, f32 f14, f32 f15, f32 f16, f32 f17, f32 f18, f32 f19,
-                         s32 s0, s32 s1, s32 s2, s32 s3, s32 s4, s32 s5, s32 s6, s32 s7);
+                         s32 s0, s32 s1, s32 s2, s32 s3, s32 s4, s32 s5, void * s6, void * s7);
 extern s32 func_001E4750(s32 a0, s32 a1, s32 a2, s32 a3, s32 t0, s32 t1, s32 t2, s32 t3,
                          f32 f12, f32 f13, f32 f14, f32 f15, f32 f16, f32 f17, f32 f18, f32 f19,
                          s32 s0, s32 s1, s32 s2, s32 s3, s32 s4, s32 s5, s32 s6);

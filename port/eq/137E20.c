@@ -2,7 +2,7 @@
 
 s32 func_00129720(u8 *arg0, u8 *arg1, u8 *arg2, s32 arg3);
 void func_00129A50(u8 *arg0, u8 *arg1, u8 *arg2, s32 arg3);
-void func_0013A070(u8 *arg0, u8 *arg1, u8 *arg2, u8 *arg3, u8 *arg4, u8 *arg5, u8 *arg6, u8 *arg7, u8 *arg8, u8 *arg9, s32 arg10, s32 arg11, s32 arg12);
+void func_0013A070(u8 *arg0, u8 *arg1, u8 *arg2, u8 *arg3, u8 *arg4, u8 *arg5, u8 *arg6, u8 *arg7, u8 *arg8, u8 *arg9, void * arg10, void * arg11, s32 arg12);
 extern void *gEftSurf;
 
 void func_00137E20(u8 *arg0, s32 arg1, s32 arg2) {

@@ -27,7 +27,7 @@ extern s32 func_001C15A0(u8 *obj, u8 *p, s32 start, s32 end, u8 *vec);
 extern u8 *func_001C1560(u8 *obj, u8 *p, s16 start, s16 end, f32 val);
 extern void func_001C1650(u8 *obj, u8 *p, s32 start, s32 end, f32 v0, f32 v1);
 extern s32 func_001C15F8(u8 *obj, u8 *p, s32 a2, s32 a3, s32 a4, s32 a5);
-extern s32 func_001C17F8(u8 *obj, u8 *p, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, f32 f0, f32 f1);
+extern s32 func_001C17F8(u8 *obj, u8 *p, s32 a2, s32 a3, s32 a4, s32 a5, void * a6, f32 f0, f32 f1);
 
 /* frame index of a segment start: truncation of the scaled position */
 #define FRAME_FLOOR(x) ((s16)(s32)(x))

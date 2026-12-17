@@ -33,7 +33,7 @@ s32 func_00159E80(u8 *task) {
     s32 dead;
     s32 updated;
 
-    player = func_001F3758(0);
+    player = func_001F3758((s32)task);
     obj = *(u8 **)(task + 0x38);
     owner = *(u8 **)(player + 0x38);
     player = *(u8 **)(obj + 0xA0);

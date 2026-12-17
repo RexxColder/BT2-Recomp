@@ -4,7 +4,7 @@ void Dma_AddData(void *p, s32 n);
 void Dma_AddFrame(s32 a, s32 b, s32 c);
 s32 func_00271370(void);
 void func_00271A00(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s64 a5);
-void func_0027C4C8(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
+void func_0027C4C8(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, void * a6);
 void func_002814D0(s32 a0, s32 a1, s64 a2, s32 a3);
 extern u8 gGfx[] __attribute__((section(".data")));
 

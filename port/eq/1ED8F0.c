@@ -3,8 +3,8 @@
 s32 func_0012B9B0(s32 arg0, s32 arg1, s64 arg2, s32 arg3);
 s32 func_001ED2D8(s32 arg0, s32 arg1, s32 arg2);
 void func_0012D868(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
-void func_001EE8B0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7,
-                   s32 arg8, s64 arg9, s32 arg10);
+void func_001EE8B0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, void * arg6, void * arg7,
+                   void * arg8, s64 arg9, s32 arg10);
 
 void func_001ED8F0(u8 *arg0, s32 arg1, s64 arg2, s32 arg3) {
     u8 sp[0x1A0];

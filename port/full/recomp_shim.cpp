@@ -173,61 +173,81 @@ extern "C" void bt2_forward(R5900Context *ctx, uint32_t addr) {
 }
 
 #ifdef _WIN32
-/* Puente con la ABI x64 de Microsoft: rcx/rdx/r8/r9 + xmm0-3 por POSICION, 32 bytes de shadow space y el resto en
-   la pila. Ojo: los registros f12-f15 se pasan por clase, no por posicion (falta una tabla de firmas para funciones
-   mixtas entero/float que crucen el relleno). */
+/* Windows x64 con el C del juego en sysv_abi (ver port/tools/win_abi.py):
+   - bt2_call_native lo llama el C++ de recomp_shim (ms_abi): fn/intrs/fl/raxOut/xmm0Out llegan en rcx/rdx/r8/r9/pila.
+     Hay que invocar la funcion nativa con la ABI System V: enteros rdi,rsi,rdx,rcx,r8,r9 y el resto en la pila
+     (ints[6..15] = 10 qwords, como la version Linux), floats xmm0..7 y al=8.
+   - bt2_fb_entry lo salta el stub del C del juego con registros SysV (rdi..r9, xmm0..7, pila). Junta regs y llama a
+     bt2_fb_call, que es C++ ms_abi (ecx=addr, rdx=regs, r8=out, con 32 bytes de shadow space). */
 asm(R"(
     .text
     .globl bt2_call_native
 bt2_call_native:
     push %rbp
     mov %rsp, %rbp
-    push %rbx
-    push %r12
-    push %r13
-    push %r14
-    push %r15
-    sub $0x68, %rsp
-    mov %rcx, %r12          /* fn */
-    mov %rdx, %r13          /* ints */
-    mov %r8, %r14           /* fl */
-    mov %r9, %r15           /* raxOut */
-    mov 0x30(%rbp), %rbx    /* xmm0Out (5to argumento en pila) */
-    movss 0(%r14), %xmm0
-    movss 4(%r14), %xmm1
-    movss 8(%r14), %xmm2
-    movss 12(%r14), %xmm3
-    /* argumentos enteros 5..8 en la pila (shadow space de 32 bytes) */
-    mov 32(%r13), %rax
+    sub $0xB0, %rsp
+    mov %rdi, 0x50(%rsp)       /* callee-saved de ms_abi */
+    mov %rsi, 0x58(%rsp)
+    mov %rcx, 0x60(%rsp)       /* fn */
+    mov %r9,  0x68(%rsp)       /* raxOut */
+    mov 0x30(%rbp), %rax       /* xmm0Out (5to argumento ms_abi en la pila) */
+    mov %rax, 0x70(%rsp)
+    mov %rdx, 0x78(%rsp)       /* ints */
+    mov %r8,  0x80(%rsp)       /* fl */
+    movups %xmm6, 0x90(%rsp)   /* callee-saved de ms_abi */
+    movups %xmm7, 0xA0(%rsp)
+    /* argumentos enteros 7..16 en la pila para la ABI SysV (ints[6..15]) */
+    mov 0x78(%rsp), %r11
+    mov 48(%r11), %rax
+    mov %rax, 0x00(%rsp)
+    mov 56(%r11), %rax
+    mov %rax, 0x08(%rsp)
+    mov 64(%r11), %rax
+    mov %rax, 0x10(%rsp)
+    mov 72(%r11), %rax
+    mov %rax, 0x18(%rsp)
+    mov 80(%r11), %rax
     mov %rax, 0x20(%rsp)
-    mov 40(%r13), %rax
+    mov 88(%r11), %rax
     mov %rax, 0x28(%rsp)
-    mov 48(%r13), %rax
+    mov 96(%r11), %rax
     mov %rax, 0x30(%rsp)
-    mov 56(%r13), %rax
+    mov 104(%r11), %rax
     mov %rax, 0x38(%rsp)
-    /* floats 5..8 en la pila, por si la funcion tiene mas de 4 */
-    movss 16(%r14), %xmm4
-    movss %xmm4, 0x40(%rsp)
-    movss 20(%r14), %xmm4
-    movss %xmm4, 0x48(%rsp)
-    movss 24(%r14), %xmm4
-    movss %xmm4, 0x50(%rsp)
-    movss 28(%r14), %xmm4
-    movss %xmm4, 0x58(%rsp)
-    mov 0(%r13), %rcx
-    mov 8(%r13), %rdx
-    mov 16(%r13), %r8
-    mov 24(%r13), %r9
-    call *%r12
-    mov %rax, (%r15)
-    movss %xmm0, (%rbx)
-    add $0x68, %rsp
-    pop %r15
-    pop %r14
-    pop %r13
-    pop %r12
-    pop %rbx
+    mov 112(%r11), %rax
+    mov %rax, 0x40(%rsp)
+    mov 120(%r11), %rax
+    mov %rax, 0x48(%rsp)
+    /* floats 0..7 a xmm0..7 */
+    mov 0x80(%rsp), %rax
+    movss 0(%rax), %xmm0
+    movss 4(%rax), %xmm1
+    movss 8(%rax), %xmm2
+    movss 12(%rax), %xmm3
+    movss 16(%rax), %xmm4
+    movss 20(%rax), %xmm5
+    movss 24(%rax), %xmm6
+    movss 28(%rax), %xmm7
+    /* enteros 1..6 a rdi..r9 */
+    mov 0x78(%rsp), %r11
+    mov 0(%r11), %rdi
+    mov 8(%r11), %rsi
+    mov 16(%r11), %rdx
+    mov 24(%r11), %rcx
+    mov 32(%r11), %r8
+    mov 40(%r11), %r9
+    mov $8, %eax
+    mov 0x60(%rsp), %r10
+    call *%r10
+    mov 0x68(%rsp), %r11
+    mov %rax, (%r11)
+    mov 0x70(%rsp), %r11
+    movss %xmm0, (%r11)
+    movups 0x90(%rsp), %xmm6
+    movups 0xA0(%rsp), %xmm7
+    mov 0x50(%rsp), %rdi
+    mov 0x58(%rsp), %rsi
+    add $0xB0, %rsp
     pop %rbp
     ret
 
@@ -235,36 +255,34 @@ bt2_call_native:
 bt2_fb_entry:
     push %rbp
     mov %rsp, %rbp
-    sub $160, %rsp
-    /* enteros 1..4 en rcx,rdx,r8,r9; 5..8 en 0x30..0x48(%rbp) */
-    mov %rcx, 0(%rsp)
-    mov %rdx, 8(%rsp)
-    mov %r8, 16(%rsp)
-    mov %r9, 24(%rsp)
-    mov 0x30(%rbp), %rax
-    mov %rax, 32(%rsp)
-    mov 0x38(%rbp), %rax
-    mov %rax, 40(%rsp)
-    mov 0x40(%rbp), %rax
-    mov %rax, 48(%rsp)
-    mov 0x48(%rbp), %rax
-    mov %rax, 56(%rsp)
-    movss %xmm0, 64(%rsp)
-    movss %xmm1, 68(%rsp)
-    movss %xmm2, 72(%rsp)
-    movss %xmm3, 76(%rsp)
-    xorps %xmm0, %xmm0
-    movss %xmm0, 80(%rsp)
-    movss %xmm0, 84(%rsp)
-    movss %xmm0, 88(%rsp)
-    movss %xmm0, 92(%rsp)
-    mov %r11d, %ecx         /* direccion PS2 que dejo el stub */
-    mov %rsp, %rdx          /* regs: 8 enteros + 8 floats */
-    lea 128(%rsp), %r8      /* out */
+    sub $0x90, %rsp
+    /* 0x00..0x1F: shadow space de bt2_fb_call; 0x20..0x5F enteros; 0x60..0x7F floats; 0x80/0x88 out */
+    mov %rdi, 0x20(%rsp)
+    mov %rsi, 0x28(%rsp)
+    mov %rdx, 0x30(%rsp)
+    mov %rcx, 0x38(%rsp)
+    mov %r8,  0x40(%rsp)
+    mov %r9,  0x48(%rsp)
+    mov 0x10(%rbp), %rax        /* 7mo y 8vo entero (pila SysV) */
+    mov %rax, 0x50(%rsp)
+    mov 0x18(%rbp), %rax
+    mov %rax, 0x58(%rsp)
+    movss %xmm0, 0x60(%rsp)
+    movss %xmm1, 0x64(%rsp)
+    movss %xmm2, 0x68(%rsp)
+    movss %xmm3, 0x6C(%rsp)
+    movss %xmm4, 0x70(%rsp)
+    movss %xmm5, 0x74(%rsp)
+    movss %xmm6, 0x78(%rsp)
+    movss %xmm7, 0x7C(%rsp)
+    mov %r11d, %ecx             /* direccion PS2 que dejo el stub */
+    lea 0x20(%rsp), %rdx        /* regs: 8 enteros + 8 floats */
+    lea 0x80(%rsp), %r8         /* out */
     call bt2_fb_call
-    mov 128(%rsp), %rax
-    movss 136(%rsp), %xmm0
-    leave
+    mov 0x80(%rsp), %rax
+    movss 0x88(%rsp), %xmm0
+    add $0x90, %rsp
+    pop %rbp
     ret
 )");
 #else

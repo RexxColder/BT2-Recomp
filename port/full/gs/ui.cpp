@@ -13,8 +13,12 @@
 #include "imgui_impl_opengl3.h"
 #include "ui.h"
 
-/* F4 (port/full/plat_intro.c) */
+/* F4 (port/full/plat_intro.c). En Windows el C del juego y plat_intro.c usan sysv_abi. */
+#if defined(_WIN32)
+extern "C" __attribute__((sysv_abi)) int Port_SkipIntro(void);
+#else
 extern "C" int Port_SkipIntro(void);
+#endif
 extern "C" void Port_SkipIntroSet(int on);
 
 /* F8 (port/full/plat_text.c, port/full/plat_file.c, port/full/gs/plat_settings_bt3.c): the language is chosen

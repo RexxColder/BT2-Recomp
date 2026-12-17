@@ -5,7 +5,7 @@ void func_00129C28(s32 arg0, s32 arg1);
 void Vec3_Sub(s32 arg0, s32 arg1, s32 arg2);
 void Vec3_Normalize(s32 arg0, s32 arg1);
 f32 func_00129CD8(s32 arg0, s32 arg1);
-void func_00144EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8, s32 arg9, s32 arg10, s64 arg11);
+void func_00144EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, void * arg6, void * arg7, void * arg8, void * arg9, s32 arg10, s64 arg11);
 extern s32 gBtlCamView;
 extern u8 *gEftBound;
 

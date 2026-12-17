@@ -27,6 +27,7 @@ import gen_native as G  # noqa: E402
 TRACE = bool(os.environ.get("BT2_TRACE_BUILD"))   # build instrumentado (port/full/plat_trace.c), directorios aparte
 OUT = ROOT / ("port/build/gen/full_trace" if TRACE else "port/build/gen/win" if G.WIN else "port/build/gen/full")
 DEF_RE = re.compile(r"^(?!static\b)[A-Za-z_][\w \t\*]*?\b(\w+)\s*\([^;{}]*\)\s*\{", re.M)
+PTR32_ENV = None   # Windows: entorno con BT2_SYSV_ABI=1 y BT2_MSABI_FILE (lo llena main)
 
 
 def linked_srcs():
@@ -80,7 +81,8 @@ def sources():
 # Headers comunes (tipos, compatibilidad del port): si cambia uno, todo el C del juego se recompila. Antes el caché
 # sólo miraba la fecha del .c y un cambio de tipos (s64 = long long, build de Windows) dejaba objetos viejos.
 HDR_MTIME = max([p.stat().st_mtime for d in ("include", "port/include") for p in (ROOT / d).rglob("*.h")]
-                + [(ROOT / "port/tools/ptr32.py").stat().st_mtime])
+                + [(ROOT / "port/tools/ptr32.py").stat().st_mtime]
+                + ([(ROOT / "port/tools/win_abi.py").stat().st_mtime] if G.WIN else []))
 
 
 def build(path):
@@ -108,7 +110,7 @@ def build(path):
     r = subprocess.run([sys.executable, str(ROOT / "port/tools/ptr32.py"), str(pre), *G.TARGET_FLAGS, "-m64", "-fms-extensions", "-w",
                         "-Wno-int-conversion", "-Wno-incompatible-pointer-types",
                         "-Wno-incompatible-function-pointer-types", "-Wno-implicit-function-declaration",
-                        "-Wno-implicit-int"], capture_output=True, text=True)
+                        "-Wno-implicit-int"], capture_output=True, text=True, env=PTR32_ENV)
     if r.returncode:
         return str(rel), "ptr32", (r.stderr.strip().splitlines() or ["?"])[-1][:160]
     c.write_text(r.stdout)
@@ -126,7 +128,16 @@ def main():
     a = ap.parse_args()
     (OUT / "src").mkdir(parents=True, exist_ok=True)
     (OUT / "obj").mkdir(parents=True, exist_ok=True)
-    todo = [p for p in sources() if not a.only or a.only in str(p)]
+    all_srcs = sources()
+    todo = [p for p in all_srcs if not a.only or a.only in str(p)]
+    global PTR32_ENV
+    if G.WIN:
+        import win_abi
+        msabi = win_abi.msabi_externals(all_srcs)
+        mfile = OUT / "msabi_externals.txt"
+        mfile.write_text("\n".join(sorted(msabi)) + "\n")
+        PTR32_ENV = dict(os.environ, BT2_SYSV_ABI="1", BT2_MSABI_FILE=str(mfile))
+        print(f"ABI Windows: sysv_abi para el C del juego; {len(msabi)} simbolos externos ms_abi", flush=True)
     print(f"{len(todo)} sources", flush=True)
     rows, counts = [], {}
     with ThreadPoolExecutor(a.jobs) as ex:

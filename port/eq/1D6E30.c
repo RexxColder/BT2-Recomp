@@ -2,7 +2,7 @@
 
 void Vu0Screen_StoreMtx(s32 *m);
 void func_00129B28(u8 *out, u8 *a, u8 *b);
-void func_001DB4B8(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, f32 farg0, f32 farg1);
+void func_001DB4B8(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, void * arg6, s32 arg7, f32 farg0, f32 farg1);
 extern void *D_00387E9C;
 
 void func_001D6E30(void) {

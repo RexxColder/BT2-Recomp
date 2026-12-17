@@ -1,0 +1,33 @@
+Dragon Ball Z: Budokai Tenkaichi 2 - port nativo a PC (Windows 10/11 x64, vista previa)
+https://github.com/RexxColder/BT2-Recomp
+
+No incluye datos del juego: necesitás tu propia copia (ISO NTSC-U, SLUS-21441).
+
+1) Instalá los datos del juego (una vez, ~3 GB)
+   Doble clic en bt2-setup.exe: elegí (o arrastrá) tu ISO USA y hacé clic en Instalar.
+   Al terminar, "Jugar" abre el juego. Si tenés la ISO europea (PAL), podés agregar los
+   textos y menús en ES/FR/DE/IT desde la misma ventana.
+   Alternativa por consola (cmd o PowerShell en esta carpeta):
+     bt2-setup.exe --install "C:\ruta\Dragon Ball Z - Budokai Tenkaichi 2 (USA).iso"
+     bt2-setup.exe --install "...USA.iso" --eu-iso "...Europe.iso"
+   Si ya tenés una carpeta gamedata/ instalada (por ejemplo, de Linux), copiala acá.
+
+2) Jugá
+   bt2-setup.exe (si ya hay datos, en la pantalla final hacé clic en Jugar)
+   o doble clic en bt2full.exe (desde esta carpeta).
+   F1 = ajustes (video, audio, controles, FPS, renderer), F11 = pantalla completa.
+
+Carpetas
+   gamedata/  datos de tu ISO (los crea bt2-setup.exe)
+   saves/     memory cards
+   textos/    textos editables (bt2_texto.txt y bt2_texto.<lang>.txt)
+
+Requisitos
+   Windows 10/11 x86-64 y GPU con OpenGL 3.3 (Vulkan opcional; se elige en F1).
+   No hace falta instalar nada más: las DLLs van al lado de los .exe. No requiere Python
+   (setup/install.py queda sólo como alternativa por consola).
+
+Esta build está probada bajo Wine 11.23; falta validarla en Windows real. Si algo falla,
+ejecutala desde una consola (cmd) y guardá la salida:
+   bt2full.exe > log.txt 2>&1
+   bt2-setup.exe --check > log.txt 2>&1

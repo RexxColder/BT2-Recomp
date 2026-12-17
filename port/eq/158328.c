@@ -15,7 +15,7 @@ s32 func_001918F8(s32 arg0, s32 arg1);
 s32 func_00158328(s32 arg0) {
     u8 sp[0x140];
     s32 v1 = func_001F3758((void *)arg0);
-    s32 s3 = arg0;
+    s32 s3 = *(s32 *)(arg0 + 0x38); /* asm 0x158354: lw s3, 0x38(task) */
     s32 s4 = *(s32 *)(s3 + 0xA0);
     s32 s6 = *(s32 *)(v1 + 0x38);
     s32 s5 = s3 + 0x20;

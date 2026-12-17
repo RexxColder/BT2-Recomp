@@ -4,7 +4,7 @@ void Mtx_StoreIdentity(s32 arg0);
 void Vu0Screen_StoreMtx(s32 arg0);
 s32 func_00126598(s32 arg0);
 void func_001862D0(s32 arg0, s32 arg1, s32 arg2, f32 farg0, f32 farg1, f32 farg2);
-void func_001866A8(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 t0, s32 t1, s32 t2, s32 t3);
+void func_001866A8(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 t0, s32 t1, s32 t2, void * t3);
 
 void func_001857A0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg1) {
     s32 mtx[16];

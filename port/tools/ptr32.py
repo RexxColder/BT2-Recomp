@@ -20,6 +20,15 @@ from clang.cindex import CursorKind as K, TokenKind, TypeKind
 
 ROOT_B = str(__import__("pathlib").Path(__file__).resolve().parents[2]).replace("\\", "/").encode() + b"/"
 P32 = "* __ptr32 __uptr "
+# Windows (BT2_TARGET=win): el C del juego usa la ABI System V (enteros y floats en registros separados, como la
+# EABI de PS2); las declaraciones de CRT/libc/libgcc que llegan del host quedan en ms_abi (lista en BT2_MSABI_FILE).
+SYSV_ABI = os.environ.get("BT2_SYSV_ABI") == "1"
+MSABI = set()
+if SYSV_ABI and os.environ.get("BT2_MSABI_FILE"):
+    try:
+        MSABI = set(open(os.environ["BT2_MSABI_FILE"]).read().split())
+    except OSError:
+        pass
 TYPE_EXPRS = {K.CSTYLE_CAST_EXPR, K.CXX_UNARY_EXPR, K.COMPOUND_LITERAL_EXPR, K.DECL_STMT}  # expressions that contain a type name
 
 def is_type_star(kind):
@@ -69,6 +78,46 @@ def game_test(data):
     starts = [o for o, _ in org]
     return lambda off: org[bisect.bisect_right(starts, off) - 1][1]
 
+def sysv_abi_edits(tu, game):
+    """Anota con __attribute__((sysv_abi)) cada funcion del texto del juego (Windows): definiciones y prototipos.
+    Excluye las que estan en MSABI (CRT/libc/libgcc, que siguen ms_abi) y las variadic (clang no admite va_start
+    en una funcion sysv_abi; quedan ms_abi de punta a punta).
+    Las llamadas a funciones sin declarar en el archivo (declaracion implicita de C, con extent (0,0)) reciben un
+    prototipo sysv_abi al principio: si no, clang las compila ms_abi y llaman con los registros equivocados."""
+    out, seen, implicit = [], set(), set()
+    def walk(c):
+        if c.kind == K.FUNCTION_DECL:
+            name = c.spelling
+            off = c.extent.start.offset if c.extent.start.file is not None else -1
+            if off >= 0 and name and name not in MSABI and not name.startswith("__builtin_") and game(off) and off not in seen:
+                try:
+                    variadic = c.type.is_function_variadic()
+                except Exception:
+                    variadic = False
+                # Una definicion variadic usa va_start: clang la rechaza en sysv_abi y su nombre esta en MSABI.
+                # Una *declaracion* variadic (llamada) si puede ser sysv_abi: asi las llamadas a funciones del
+                # relleno/plat_* con firma variadic (p. ej. func_00325830, sceSdRemote) usan los registros SysV.
+                if variadic and (c.is_definition() or name in MSABI):
+                    pass
+                else:
+                    seen.add(off)
+                    out.append((off, 0, "__attribute__((sysv_abi)) ", -1))
+        elif c.kind == K.DECL_REF_EXPR:
+            ref = c.referenced
+            if ref is not None and ref.kind == K.FUNCTION_DECL:
+                st, en = ref.extent.start.offset, ref.extent.end.offset
+                name = ref.spelling
+                if st == 0 and en == 0 and name and name not in MSABI and not name.startswith("__builtin_") \
+                        and game(c.location.offset):
+                    implicit.add(name)
+        for ch in c.get_children():
+            walk(ch)
+    walk(tu.cursor)
+    if implicit:
+        decls = "".join(f"__attribute__((sysv_abi)) int {n}();\n" for n in sorted(implicit))
+        out.append((0, 0, decls, -2))
+    return out
+
 def transform(path, args, stats=None):
     """Returns the rewritten text of the preprocessed file `path` (parsed with the clang arguments `args`)."""
     data = open(path, "rb").read()
@@ -76,6 +125,8 @@ def transform(path, args, stats=None):
     game = game_test(data)
     tu = parse(data, args)
     edits = []  # (offset, length removed, inserted text, order)
+    if SYSV_ABI:
+        edits += sysv_abi_edits(tu, game)
     toks = list(tu.get_tokens(extent=tu.cursor.extent))
     n = len(toks)
     tarr = (ci.Token * n)(*toks)
@@ -168,6 +219,11 @@ def transform(path, args, stats=None):
             ty = re.sub(r"\(\s*\*\s*\)", "(*)", ty)
             if "(*)" not in ty:   # e.g. a block or an odd typedef: keep the old form
                 ty = "__typeof__(*(" + text(callee) + ")) *"
+            if SYSV_ABI:
+                if "(*)" in ty:
+                    ty = ty.replace("(*)", "(__attribute__((sysv_abi)) *)", 1)
+                else:
+                    ty = "__attribute__((sysv_abi)) " + ty  # raro; se vera al compilar
             edits.append((s, 0, "((" + ty + ")(unsigned long)(unsigned int)(", 1))
             edits.append((e, 0, "))", -1))
             return

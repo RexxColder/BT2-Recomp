@@ -302,7 +302,7 @@ def main() -> int:
     (a.dest / ".installed").write_text(json.dumps(marker, indent=2) + "\n")
     print(f"listo en {time.time() - t0:.1f} s: {copied} copiados, {skipped} ya estaban, "
           f"{human(done_bytes)} en {a.dest}")
-    print("Ahora: ./port/build/full/bt2full   (Windows/macOS todavía no soportados)")
+    print("Ahora: port/build/full/bt2full en Linux o bt2full.exe en Windows")
     return 0
 
 

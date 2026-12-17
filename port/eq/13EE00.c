@@ -7,7 +7,7 @@
 
 void Vu0Screen_StoreMtx(s32 arg0);
 void func_00312638(s32 arg0, s32 arg1, s32 arg2);
-void func_001407D0(f32 farg0, f32 farg1, s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 s8);
+void func_001407D0(f32 farg0, f32 farg1, s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, void * a7, s32 s8);
 extern u8 *gEftDust;
 
 void EftWaterDrop_DrawList(s32 arg0, s32 arg1) {

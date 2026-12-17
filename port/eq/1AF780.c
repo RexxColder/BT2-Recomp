@@ -3,7 +3,7 @@
 void Vu0Screen_StoreMtx(s32 arg0);
 s32 sceVu0InversMatrix(s32 arg0, s32 arg1);
 void func_00312638(s32 arg0, s32 arg1, s32 arg2);
-void func_001AFED8(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8, f32 farg0, f32 farg1);
+void func_001AFED8(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, void * arg7, s32 arg8, f32 farg0, f32 farg1);
 extern s32 gBtlCamView;
 extern u8 *D_00387858;
 

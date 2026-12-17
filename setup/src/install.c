@@ -1,21 +1,17 @@
 #include "install.h"
 
-#include <dirent.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
-#include <sys/stat.h>
-#include <sys/statvfs.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "sha1.h"
+#include "win_compat.h"
 
-#ifndef PATH_MAX
-#define PATH_MAX 4096
+#ifndef _WIN32
+#include <sys/statvfs.h>
 #endif
 
 #define BT2_COPY_BUF (1u << 20)
@@ -207,8 +203,8 @@ static int missing_required(const Iso *iso, char *out, size_t outsz)
 
 static int regular_size(const char *path, uint64_t *size)
 {
-    struct stat st;
-    if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) {
+    bt2_stat_t st;
+    if (bt2_stat_path(path, &st) != 0 || !BT2_S_ISREG(st.st_mode)) {
         return -1;
     }
     *size = (uint64_t)st.st_size;
@@ -217,7 +213,7 @@ static int regular_size(const char *path, uint64_t *size)
 
 static int hash_path(const char *path, char hex[41], char *err, size_t errsz)
 {
-    FILE *f = fopen(path, "rb");
+    FILE *f = bt2_fopen(path, "rb");
     Bt2Sha1 sha;
     unsigned char *buf;
     size_t n;
@@ -285,7 +281,6 @@ static int hash_iso_file(const Iso *iso_mut, const IsoFile *f, char hex[41], cha
 static int get_free_space(const char *dest, uint64_t *free_bytes)
 {
     char probe[PATH_MAX];
-    struct statvfs vfs;
 
     if (dest == NULL || dest[0] == '\0') {
         return -1;
@@ -294,28 +289,75 @@ static int get_free_space(const char *dest, uint64_t *free_bytes)
         return -1;
     }
     snprintf(probe, sizeof(probe), "%s", dest);
+#ifdef _WIN32
     for (;;) {
-        if (statvfs(probe, &vfs) == 0) {
-            *free_bytes = (uint64_t)vfs.f_bavail * (uint64_t)vfs.f_frsize;
+        wchar_t *w = bt2_utf8_to_wide(probe);
+        ULARGE_INTEGER avail;
+        BOOL ok = FALSE;
+        if (w != NULL) {
+            ok = GetDiskFreeSpaceExW(w, &avail, NULL, NULL);
+            free(w);
+        }
+        if (ok) {
+            *free_bytes = (uint64_t)avail.QuadPart;
             return 0;
         }
         {
             char *slash = strrchr(probe, '/');
+            char *bslash = strrchr(probe, '\\');
+            if (bslash != NULL && (slash == NULL || bslash > slash)) {
+                slash = bslash;
+            }
             if (slash == NULL) {
                 break;
             }
-            if (slash == probe) {
-                probe[1] = '\0';
+            if (slash == probe + 2 && probe[1] == ':') {
+                slash[1] = '\0'; /* C:/ */
+            } else if (slash == probe) {
+                break;
             } else {
                 *slash = '\0';
             }
         }
     }
-    if (statvfs(".", &vfs) == 0) {
-        *free_bytes = (uint64_t)vfs.f_bavail * (uint64_t)vfs.f_frsize;
-        return 0;
+    {
+        wchar_t *w = bt2_utf8_to_wide(".");
+        ULARGE_INTEGER avail;
+        if (w != NULL && GetDiskFreeSpaceExW(w, &avail, NULL, NULL)) {
+            free(w);
+            *free_bytes = (uint64_t)avail.QuadPart;
+            return 0;
+        }
+        free(w);
     }
     return -1;
+#else
+    {
+        struct statvfs vfs;
+        for (;;) {
+            if (statvfs(probe, &vfs) == 0) {
+                *free_bytes = (uint64_t)vfs.f_bavail * (uint64_t)vfs.f_frsize;
+                return 0;
+            }
+            {
+                char *slash = strrchr(probe, '/');
+                if (slash == NULL) {
+                    break;
+                }
+                if (slash == probe) {
+                    probe[1] = '\0';
+                } else {
+                    *slash = '\0';
+                }
+            }
+        }
+        if (statvfs(".", &vfs) == 0) {
+            *free_bytes = (uint64_t)vfs.f_bavail * (uint64_t)vfs.f_frsize;
+            return 0;
+        }
+    }
+    return -1;
+#endif
 }
 
 static int mkdir_p(const char *path, char *err, size_t errsz)
@@ -332,27 +374,33 @@ static int mkdir_p(const char *path, char *err, size_t errsz)
         return -1;
     }
     memcpy(tmp, path, len + 1);
-    while (len > 1 && tmp[len - 1] == '/') {
+    while (len > 1 && (tmp[len - 1] == '/' || tmp[len - 1] == '\\')) {
         tmp[--len] = '\0';
     }
     for (i = 1; i < len; i++) {
-        if (tmp[i] == '/') {
-            char saved = tmp[i];
+        if (tmp[i] == '/' || tmp[i] == '\\') {
+            char saved;
+#ifdef _WIN32
+            if (i == 2 && tmp[1] == ':') {
+                continue; /* no intentar crear "C:" */
+            }
+#endif
+            saved = tmp[i];
             tmp[i] = '\0';
-            if (mkdir(tmp, 0755) != 0 && errno != EEXIST) {
+            if (bt2_mkdir(tmp) != 0 && errno != EEXIST) {
                 snprintf(err, errsz, "no se puede crear la carpeta %s: %s.", tmp, strerror(errno));
                 return -1;
             }
             tmp[i] = saved;
         }
     }
-    if (mkdir(tmp, 0755) != 0 && errno != EEXIST) {
+    if (bt2_mkdir(tmp) != 0 && errno != EEXIST) {
         snprintf(err, errsz, "no se puede crear la carpeta %s: %s.", tmp, strerror(errno));
         return -1;
     }
     {
-        struct stat st;
-        if (stat(tmp, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        bt2_stat_t st;
+        if (bt2_stat_path(tmp, &st) != 0 || !BT2_S_ISDIR(st.st_mode)) {
             snprintf(err, errsz, "%s existe pero no es una carpeta.", tmp);
             return -1;
         }
@@ -363,6 +411,12 @@ static int mkdir_p(const char *path, char *err, size_t errsz)
 static void path_dirname(const char *path, char *out, size_t outsz)
 {
     const char *slash = strrchr(path, '/');
+#ifdef _WIN32
+    const char *bslash = strrchr(path, '\\');
+    if (bslash != NULL && (slash == NULL || bslash > slash)) {
+        slash = bslash;
+    }
+#endif
     if (slash == NULL) {
         snprintf(out, outsz, ".");
     } else if (slash == path) {
@@ -401,9 +455,16 @@ static void json_escape(FILE *f, const char *s)
 
 static double now_seconds(void)
 {
+#ifdef _WIN32
+    LARGE_INTEGER freq, now;
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&now);
+    return (double)now.QuadPart / (double)freq.QuadPart;
+#else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+#endif
 }
 
 /* Copia un archivo del plan (o lo saltea si ya está completo). Devuelve 0, 1, 2 (cancelado) o 3 (hash). */
@@ -510,7 +571,7 @@ static int copy_plan_item(Ctx *c, const char *dest, const PlanItem *it, int forc
         emit_error(c, 1, "%s", msg);
         return 1;
     }
-    out = fopen(part, "wb");
+    out = bt2_fopen(part, "wb");
     if (out == NULL) {
         emit_error(c, 1, "No se pudo escribir %s: %s. ¿El disco está lleno o la carpeta es de sólo lectura?", part,
                    strerror(errno));
@@ -528,21 +589,21 @@ static int copy_plan_item(Ctx *c, const char *dest, const PlanItem *it, int forc
             buf = (unsigned char *)malloc(n);
             if (buf == NULL) {
                 fclose(out);
-                unlink(part);
+                bt2_unlink(part);
                 emit_error(c, 1, "Sin memoria para copiar %s.", f->path);
                 return 1;
             }
             if (iso_read(iso, off, buf, n, msg, sizeof(msg)) != 0) {
                 free(buf);
                 fclose(out);
-                unlink(part);
+                bt2_unlink(part);
                 emit_error(c, 1, "%s", msg);
                 return 1;
             }
             if (fwrite(buf, 1, n, out) != n) {
                 free(buf);
                 fclose(out);
-                unlink(part);
+                bt2_unlink(part);
                 emit_error(c, 1, "No se pudo escribir %s: %s. ¿El disco está lleno?", dst, strerror(errno));
                 return 1;
             }
@@ -568,7 +629,7 @@ static int copy_plan_item(Ctx *c, const char *dest, const PlanItem *it, int forc
             }
             if (cancelled(c)) {
                 fclose(out);
-                unlink(part);
+                bt2_unlink(part);
                 return 2;
             }
         }
@@ -577,7 +638,7 @@ static int copy_plan_item(Ctx *c, const char *dest, const PlanItem *it, int forc
         int flush_bad = fflush(out) != 0;
         int close_bad = fclose(out) != 0;
         if (flush_bad || close_bad) {
-            unlink(part);
+            bt2_unlink(part);
             emit_error(c, 1, "No se pudo escribir %s: %s. ¿El disco está lleno?", dst, strerror(errno));
             return 1;
         }
@@ -586,7 +647,7 @@ static int copy_plan_item(Ctx *c, const char *dest, const PlanItem *it, int forc
         bt2_sha1_final(&sha, got);
         snprintf(want, sizeof(want), "%s", is_elf_name(f->path) ? BT2_ELF_SHA1 : BT2_DBZP_SHA1);
         if (strcmp(got, want) != 0) {
-            unlink(part);
+            bt2_unlink(part);
             emit_error(c, 3,
                        "El %s del disco no es el de la edición USA sin modificar.\nEsperado: %s\nObtenido: %s\n"
                        "El port se construyó sobre la edición USA original; una imagen parcheada o dañada no sirve.",
@@ -597,8 +658,8 @@ static int copy_plan_item(Ctx *c, const char *dest, const PlanItem *it, int forc
             snprintf(elf_hex, 41, "%s", got);
         }
     }
-    if (rename(part, dst) != 0) {
-        unlink(part);
+    if (bt2_rename_replace(part, dst) != 0) {
+        bt2_unlink(part);
         emit_error(c, 1, "No se pudo guardar %s: %s. ¿El disco está lleno?", dst, strerror(errno));
         return 1;
     }
@@ -798,6 +859,78 @@ int bt2_preflight(const char *iso_path, const char *dest, const char *eu_iso_pat
     return 0;
 }
 
+static int scan_skip_name(const char *name)
+{
+    size_t n = strlen(name);
+    if (strcmp(name, BT2_MARKER) == 0) {
+        return 1;
+    }
+    return n > 5 && strcmp(name + n - 5, ".part") == 0;
+}
+
+#ifdef _WIN32
+static void scan_tree(const char *dir, int *files, uint64_t *bytes, int depth)
+{
+    wchar_t *wdir;
+    wchar_t *pat;
+    size_t wl;
+    HANDLE h;
+    WIN32_FIND_DATAW fd;
+
+    if (depth > 8) {
+        return;
+    }
+    wdir = bt2_utf8_to_wide(dir);
+    if (wdir == NULL) {
+        return;
+    }
+    wl = wcslen(wdir);
+    pat = (wchar_t *)malloc((wl + 4) * sizeof(wchar_t));
+    if (pat == NULL) {
+        free(wdir);
+        return;
+    }
+    wcscpy(pat, wdir);
+    if (wl > 0 && pat[wl - 1] != L'/' && pat[wl - 1] != L'\\') {
+        wcscat(pat, L"/");
+    }
+    wcscat(pat, L"*");
+    free(wdir);
+    h = FindFirstFileW(pat, &fd);
+    free(pat);
+    if (h == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    do {
+        char *name;
+        char path[PATH_MAX];
+        if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) {
+            continue;
+        }
+        name = bt2_wide_to_utf8_alloc(fd.cFileName);
+        if (name == NULL) {
+            continue;
+        }
+        if (scan_skip_name(name)) {
+            free(name);
+            continue;
+        }
+        if (snprintf(path, sizeof(path), "%s/%s", dir, name) < (int)sizeof(path)) {
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+                    scan_tree(path, files, bytes, depth + 1);
+                }
+            } else {
+                uint64_t sz = ((uint64_t)fd.nFileSizeHigh << 32) | (uint64_t)fd.nFileSizeLow;
+                (*files)++;
+                *bytes += sz;
+            }
+        }
+        free(name);
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+}
+#else
 static void scan_tree(const char *dir, int *files, uint64_t *bytes, int depth)
 {
     DIR *d;
@@ -812,27 +945,21 @@ static void scan_tree(const char *dir, int *files, uint64_t *bytes, int depth)
     }
     while ((ent = readdir(d)) != NULL) {
         char path[PATH_MAX];
-        struct stat st;
+        bt2_stat_t st;
         if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) {
             continue;
         }
         if (snprintf(path, sizeof(path), "%s/%s", dir, ent->d_name) >= (int)sizeof(path)) {
             continue;
         }
-        if (lstat(path, &st) != 0) {
+        if (bt2_lstat_path(path, &st) != 0) {
             continue;
         }
-        if (S_ISDIR(st.st_mode)) {
+        if (BT2_S_ISDIR(st.st_mode)) {
             scan_tree(path, files, bytes, depth + 1);
-        } else if (S_ISREG(st.st_mode)) {
-            if (strcmp(ent->d_name, BT2_MARKER) == 0) {
+        } else if (BT2_S_ISREG(st.st_mode)) {
+            if (scan_skip_name(ent->d_name)) {
                 continue;
-            }
-            {
-                size_t n = strlen(ent->d_name);
-                if (n > 5 && strcmp(ent->d_name + n - 5, ".part") == 0) {
-                    continue;
-                }
             }
             (*files)++;
             *bytes += (uint64_t)st.st_size;
@@ -840,6 +967,7 @@ static void scan_tree(const char *dir, int *files, uint64_t *bytes, int depth)
     }
     closedir(d);
 }
+#endif
 
 int bt2_check_dest(const char *dest, int verify_hash, Bt2Check *out)
 {
@@ -951,7 +1079,7 @@ static int write_marker(const char *dest, const char *iso_path, const char *elf_
     }
     localtime_r(&now, &tm);
     strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%S", &tm);
-    f = fopen(part, "wb");
+    f = bt2_fopen(part, "wb");
     if (f == NULL) {
         snprintf(err, errsz, "no se pudo escribir %s: %s.", part, strerror(errno));
         return -1;
@@ -966,12 +1094,12 @@ static int write_marker(const char *dest, const char *iso_path, const char *elf_
     fputs(stamp, f);
     fputs("\"\n}\n", f);
     if (fflush(f) != 0 || fclose(f) != 0) {
-        unlink(part);
+        bt2_unlink(part);
         snprintf(err, errsz, "no se pudo escribir %s: %s.", part, strerror(errno));
         return -1;
     }
-    if (rename(part, path) != 0) {
-        unlink(part);
+    if (bt2_rename_replace(part, path) != 0) {
+        bt2_unlink(part);
         snprintf(err, errsz, "no se pudo guardar %s: %s.", path, strerror(errno));
         return -1;
     }

@@ -35,7 +35,8 @@ void __stack_chk_fail(void) {
     fprintf(stderr, "bt2full: CANARIO DE PILA PISADO\n");
     ExitProcess(139);
 }
-void bt2_watch_byte(uintptr_t addr) { (void)addr; }
+/* El C del juego (sysv_abi en Windows) llama a bt2_watch_byte desde port/eq/23BDA8.c: misma ABI. */
+__attribute__((sysv_abi)) void bt2_watch_byte(uintptr_t addr) { (void)addr; }
 void bt2_watch_f32_from_env(void) { }
 
 u32 full_native_to_ps2(uintptr_t p) {
@@ -124,19 +125,40 @@ static DWORD WINAPI timer_thread(LPVOID arg) {
 }
 
 static void game_entry(void) {
-    void (*gamemain)(int, char **) = NULL;
+    /* El C del juego se compila con sysv_abi (ver port/tools/win_abi.py): la llamada desde mem_win (ms_abi) lleva
+       el atributo en el tipo del puntero. */
+    int (__attribute__((sysv_abi)) *gamemain)(int, char **) = NULL;
     u32 i;
     static char *argv0[2] = {0, 0};
-    for (i = 0; i < full_nfuncs; i++) if (full_funcs[i].addr == 0x100388) gamemain = (void (*)(int, char **))full_funcs[i].fn;
+    for (i = 0; i < full_nfuncs; i++) if (full_funcs[i].addr == 0x100388) gamemain = (int (__attribute__((sysv_abi)) *)(int, char **))full_funcs[i].fn;
     if (!gamemain) { fprintf(stderr, "bt2full: no hay funcion nativa en 0x100388\n"); exit(2); }
-    ((int (*)(int, char **))gamemain)(0, argv0);
+    gamemain(0, argv0);
 }
+
+extern char etext[];
 
 static LONG WINAPI crash_handler(EXCEPTION_POINTERS *ep) {
     CONTEXT *c = ep->ContextRecord;
-    fprintf(stderr, "\nbt2full: excepcion 0x%08lX en %p rip=%p rsp=%p rax=%p rbx=%p rcx=%p rdx=%p\n",
-            (unsigned long)ep->ExceptionRecord->ExceptionCode, ep->ExceptionRecord->ExceptionAddress,
-            (void *)c->Rip, (void *)c->Rsp, (void *)c->Rax, (void *)c->Rbx, (void *)c->Rcx, (void *)c->Rdx);
+    uintptr_t fault = (ep->ExceptionRecord->NumberParameters >= 2) ? (uintptr_t)ep->ExceptionRecord->ExceptionInformation[1] : 0;
+    fprintf(stderr, "\nbt2full: excepcion 0x%08lX addr=%p en %p rip=%p rsp=%p rbp=%p\n"
+            "  rax=%p rbx=%p rcx=%p rdx=%p rsi=%p rdi=%p r8=%p r9=%p\n"
+            "  r10=%p r11=%p r12=%p r13=%p r14=%p r15=%p\n",
+            (unsigned long)ep->ExceptionRecord->ExceptionCode, (void *)fault,
+            ep->ExceptionRecord->ExceptionAddress, (void *)c->Rip, (void *)c->Rsp, (void *)c->Rbp,
+            (void *)c->Rax, (void *)c->Rbx, (void *)c->Rcx, (void *)c->Rdx, (void *)c->Rsi, (void *)c->Rdi,
+            (void *)c->R8, (void *)c->R9, (void *)c->R10, (void *)c->R11, (void *)c->R12, (void *)c->R13,
+            (void *)c->R14, (void *)c->R15);
+    /* Candidatos a direcciones de retorno en el .text del exe (0x2100000..etext), para mapear con el .map. */
+    {
+        const uintptr_t *sp = (const uintptr_t *)(uintptr_t)c->Rsp;
+        int i;
+        fprintf(stderr, "  pila:");
+        for (i = 0; i < 512; i++) {
+            uintptr_t v = sp[i];
+            if (v >= 0x2100000u && v < (uintptr_t)etext) fprintf(stderr, " %p", (void *)v);
+        }
+        fprintf(stderr, "\n");
+    }
     fflush(stderr);
     ExitProcess(139);
     return EXCEPTION_EXECUTE_HANDLER;

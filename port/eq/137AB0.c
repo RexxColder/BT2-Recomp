@@ -5,7 +5,7 @@ extern void *gEftSurf;
 s32 func_00129720(void *arg0, void *arg1, void *arg2, s32 arg3);
 void func_00129A50(void *arg0, void *arg1, void *arg2, s32 arg3);
 void EftSurf_PutTri(void *a0, void *a1, void *a2, void *a3, void *t0, void *t1, void *t2,
-                    void *t3, s32 st0, s64 st1);
+                    void *t3, void * st0, s64 st1);
 
 void func_00137AB0(u8 *arg0, s64 arg1) {
     s32 fr[0x60];

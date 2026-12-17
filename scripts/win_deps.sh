@@ -9,8 +9,8 @@ cd "$(dirname "$0")/.."
 DEST=port/build/win
 SDL3_URL=https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-devel-3.4.20-mingw.tar.gz
 SDL3_SHA256=d2d3bf3fb97a90b22e908a306d7362631ef1bab229d988fe6669595dc29cd9ed
-FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-12-15-40/ffmpeg-n9.0.2-57-gd838f9f9ae-win64-lgpl-shared-9.0.zip
-FFMPEG_SHA256=85997c85effa2ebea19eac63c76adedb9d381b0c3d22a09cd69b32f9f66c4d30
+FFMPEG_URL=https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-17-12-44/ffmpeg-n9.1-54-gc04ebf51dc-win64-lgpl-shared-9.1.zip
+FFMPEG_SHA256=fa251a7ea45e3055748c08bd35d783633b1b95eaffc27956e8e59b236b3311c5
 
 mkdir -p "$DEST/dl"
 get() {   # get <url> <archivo> <sha256>

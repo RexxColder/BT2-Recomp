@@ -67,6 +67,7 @@ def main() -> int:
     ap.add_argument("elf", type=Path)
     ap.add_argument("dbzp", type=Path)
     ap.add_argument("--bad-elf", action="store_true", help="cambia un byte del ELF para probar el rechazo por SHA-1")
+    ap.add_argument("--with-eu", action="store_true", help="agrega DATA/ZS2EU_1.AFS para probar el multiidioma PAL")
     a = ap.parse_args()
 
     elf = bytearray(a.elf.read_bytes())
@@ -87,6 +88,8 @@ def main() -> int:
         "DATA/ZS2USED.SFD": bytes(3000),
         "IRX/TEST.IRX": bytes(128),
     }
+    if a.with_eu:
+        files["DATA/ZS2EU_1.AFS"] = b"AFS\0" + struct.pack("<I", 0) + bytes(2048)
     dirs = ["", "BIN", "DATA", "IRX"]
     dir_sector = {name: 18 + i for i, name in enumerate(dirs)}
     next_sector = 18 + len(dirs)
