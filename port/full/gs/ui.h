@@ -39,6 +39,12 @@ int *PortInput_PadButtons(int player); /* [PORT_PAD_BUTTONS] controller source, 
 int *PortInput_PadSlot(int player);    /* which connected controller: -1 none, 0 = first, ... */
 void PortInput_ResetDefaults(int player);
 void PortInput_Save(void);
+/* Polled state of the controller bound to `player` (no SDL events involved): bits 0..29 are the pressed
+   SDL_GamepadButton values, bit 30 the left trigger, bit 31 the right trigger. Used by the settings window's
+   "press a button..." capture, which polls the pad like BT3-Recomp's overlay instead of waiting for events. */
+unsigned PortInput_PadPressed(int player);
+#define PORT_POLL_LT (1u << 30)
+#define PORT_POLL_RT (1u << 31)
 extern int gPortOverlayOpen;   /* the settings window is open: the keyboard does not reach the game */
 extern int gPortInputCapture;  /* it is waiting for a key or button to bind: nothing reaches the game */
 

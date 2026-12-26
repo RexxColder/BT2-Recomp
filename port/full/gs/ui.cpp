@@ -624,11 +624,45 @@ static void controls_tab(void) {
     }
 }
 
+/* Captura de bindings del mando por polling, como la ventana de ajustes de BT3-Recomp (allí lee
+   ps2x_pad::buttonDown cada frame en vez de esperar eventos): no depende de que SDL_EVENT_GAMEPAD_BUTTON_DOWN
+   llegue a la ventana, y lee el mismo estado que el juego en Port_PadRead. Se ata el flanco de una fuente
+   recién apretada respecto del frame anterior. */
+static void poll_pad_capture(void) {
+    static unsigned prev[2];
+    unsigned cur[2];
+    int p;
+    for (p = 0; p < 2; p++) {
+        cur[p] = PortInput_PadPressed(p);
+    }
+    if (sCapKind == 2 && sCapPlayer >= 0 && sCapPlayer < 2) {
+        unsigned fresh = cur[sCapPlayer] & ~prev[sCapPlayer];
+        int src = -1;
+        if (fresh & PORT_POLL_LT) {
+            src = PORT_PAD_LT;
+        } else if (fresh & PORT_POLL_RT) {
+            src = PORT_PAD_RT;
+        } else {
+            for (int b = 0; b < 30; b++) {
+                if (fresh & (1u << b)) { src = b; break; }
+            }
+        }
+        if (src >= 0) {
+            bind(src);
+            sCapKind = 0;
+            gPortInputCapture = 0;
+        }
+    }
+    prev[0] = cur[0];
+    prev[1] = cur[1];
+}
+
 static void build(void) {
     PortVideo v, was;
     ImGuiIO &io = ImGui::GetIO();
     bool open = true;
 
+    poll_pad_capture();
     GsGpu_GetSettings(&v);
     was = v;
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));

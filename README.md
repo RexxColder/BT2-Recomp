@@ -71,10 +71,10 @@ Otras versiones pueden funcionar; estas son las probadas.
   `./BT2/BT2.AppImage`. La primera vez abre el instalador (elegí tu ISO USA); `--setup` lo reabre. Los datos
   quedan al lado del AppImage: `gamedata/`, `saves/`, `textos/`, `logs/`. Corre en glibc 2.35+ (Ubuntu 22.04,
   Debian 12 en adelante); sin FUSE 2 usá `--appimage-extract-and-run`.
-- **Windows 10/11 x64 (vista previa):** `BT2-windows-x86_64-v1.1.0.zip`; descomprimilo y ejecutá
+- **Windows 10/11 x64 (vista previa):** `BT2-windows-x86_64-v1.1.1.zip`; descomprimilo y ejecutá
   `bt2-setup.exe`: elegí tu ISO USA, instalá y hacé clic en Jugar (también acepta `--install ...` por consola).
-  `bt2full.exe` arranca directo si ya hay datos; F1 = ajustes, F11 = pantalla completa. Está probado bajo Wine;
-  falta validarlo en Windows real.
+  `bt2full.exe` arranca directo si ya hay datos; F1 = ajustes, F11 = pantalla completa. En v1.1.1 se validó en
+  Windows real con un mando Xbox (captura de botones en F1 → Controles y juego).
 
 ### Desde el repo (Linux)
 
@@ -173,8 +173,9 @@ consola si se lanza desde `cmd`/PowerShell):
 ```
 
 La salida es `port/build/win/full/bt2full.exe` y `setup/build-win/bt2-setup.exe`, junto con las DLLs (SDL3,
-ffmpeg, runtime de mingw). `BT2_VERSION=v1.1.0 scripts/package_windows.sh` arma el zip del release con los dos
-`.exe`, las DLLs, el instalador y los textos.
+ffmpeg, runtime de mingw). `BT2_VERSION=v1.1.1 scripts/package_windows.sh` arma el zip del release con los dos
+`.exe`, las DLLs, el instalador y los textos; el empaquetado aplica `scripts/pe_pad.py` al `bt2full.exe`
+(secciones virtuales vacías que completan el layout del PE para que Windows lo cargue en 0x10000).
 
 Cómo funciona: el C del juego (prototipos mezclados `s32`/punteros, convención SysV de Linux/PS2) se compila con
 `sysv_abi`, igual que la capa host que el juego llama; la CRT, SDL3, ffmpeg y el puente del relleno quedan en

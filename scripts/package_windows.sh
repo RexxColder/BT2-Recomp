@@ -33,6 +33,9 @@ mkdir -p "$P/gamedata" "$P/saves" "$P/textos" "$P/setup"
 install -m 755 "$EXE" "$P/bt2full.exe"
 install -m 755 "$SETUP" "$P/bt2-setup.exe"
 x86_64-w64-mingw32-strip --strip-debug "$P/bt2full.exe" "$P/bt2-setup.exe" 2>/dev/null || true
+# El linker deja la primera sección en RVA 0xF0000 y Windows no carga ese PE; las secciones virtuales
+# vacías (.pad1/.pad2) completan 0x1000..0x20F0000 sin agregar bytes al archivo.
+python3 scripts/pe_pad.py "$P/bt2full.exe"
 # DLLs: las que importa el .exe y sus dependencias transitivas (libstdc++ -> libgcc_s_seh + libwinpthread;
 # avcodec -> avutil + swresample). Se buscan en el build y en las dependencias de scripts/win_deps.sh; si una
 # DLL de terceros no aparece, corta.

@@ -131,7 +131,15 @@ static void pads_refresh(void) {
     int n = 0, i, k;
 
     if (!sInit) {
-        SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+        /* Hints de BT3-Recomp (ps2_host_pad.cpp): sin ALLOW_BACKGROUND_EVENTS SDL descarta el mando
+           cuando SDL no es el dueño del foco de la ventana; en Windows el teclado andaba y el mando no. */
+        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+        SDL_InitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK);
+        /* Los eventos de gamepad/joystick quedan activos: la ventana de ajustes (ui.cpp, Ui_Event) captura
+           los bindings con ellos; el juego ademas lee el estado por polling en Port_PadRead. */
+        SDL_SetGamepadEventsEnabled(true);
+        SDL_SetJoystickEventsEnabled(true);
         sInit = 1;
     } else if (calls++ % 120 != 0) { /* look for plugged and unplugged controllers about once a second */
         return;
@@ -175,6 +183,34 @@ static SDL_Gamepad *pad_of(int player) {
         }
     }
     return NULL;
+}
+
+unsigned PortInput_PadPressed(int player) {
+    unsigned m = 0;
+    SDL_Gamepad *g;
+    int b;
+    if (player < 0 || player > 1) {
+        return 0;
+    }
+    pthread_once(&sLoadOnce, load);
+    pads_refresh();
+    SDL_UpdateJoysticks();
+    SDL_UpdateGamepads();
+    g = pad_of(player);
+    if (g != NULL) {
+        for (b = 0; b < 30; b++) {
+            if (SDL_GetGamepadButton(g, (SDL_GamepadButton)b)) {
+                m |= 1u << b;
+            }
+        }
+        if (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 12000) {
+            m |= PORT_POLL_LT;
+        }
+        if (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 12000) {
+            m |= PORT_POLL_RT;
+        }
+    }
+    return m;
 }
 
 /* BT3_PAD="frame:button,frame:button,...": scripted presses for player 1, each held for 4 frames from that frame
@@ -272,6 +308,8 @@ int Port_PadRead(int socket, unsigned char *data) {
     }
     pthread_once(&sLoadOnce, load);
     pads_refresh();
+    SDL_UpdateJoysticks();   /* polling como BT3-Recomp: no depende de la cola de eventos */
+    SDL_UpdateGamepads();    /* en SDL3 equivale a SDL_GameControllerUpdate de SDL2 */
     g = gPortInputCapture ? NULL : pad_of(socket);
     if (g != NULL) {
         for (a = 0; a < PORT_PAD_BUTTONS; a++) {

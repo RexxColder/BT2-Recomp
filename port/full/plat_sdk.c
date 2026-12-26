@@ -185,3 +185,54 @@ s32 func_00329198(u32 buf_, u32 fmt_, u32 ap_) {
     *o = 0;
     return (s32)(o - out);
 }
+
+/* sprintf del SDK (0x00325830, xmatch newlib sprintf): el C del juego lo llama con 2..N argumentos enteros/punteros.
+   No-variadic con 8 slots para que en Windows quede sysv_abi igual que el C del juego; se formatea con sprintf del host. */
+long func_00325830(char *out, const char *fmt, unsigned long a0, unsigned long a1, unsigned long a2, unsigned long a3,
+                   unsigned long a4, unsigned long a5, unsigned long a6, unsigned long a7) {
+    unsigned long args[8] = {a0, a1, a2, a3, a4, a5, a6, a7};
+    const char *f = fmt;
+    char *o = out;
+    int ai = 0;
+    while (f && *f) {
+        char spec[48];
+        int n = 0, lng = 0;
+        unsigned long av;
+        char k;
+        if (*f != '%') { *o++ = *f++; continue; }
+        spec[n++] = *f++;
+        while (*f && strchr("-+ #0", *f) && n < 30) spec[n++] = *f++;
+        while (*f >= '0' && *f <= '9' && n < 30) spec[n++] = *f++;
+        if (*f == '.') { spec[n++] = *f++; while (*f >= '0' && *f <= '9' && n < 34) spec[n++] = *f++; }
+        while (*f == 'l' || *f == 'h' || *f == 'z' || *f == 'j' || *f == 't') { if (*f == 'l') lng++; f++; }
+        if (!*f) break;
+        k = *f++;
+        if (k == '%') { *o++ = '%'; continue; }
+        av = args[ai < 8 ? ai++ : 7];
+        if (k == 'd' || k == 'i') {
+            long long v = lng >= 1 ? (long long)av : (long long)(int)(unsigned)av;
+            spec[n++] = 'l'; spec[n++] = 'l'; spec[n++] = 'l'; spec[n++] = (char)k; spec[n] = 0;
+            o += sprintf(o, spec, v);
+        } else if (k == 'u' || k == 'x' || k == 'X' || k == 'o') {
+            unsigned long long v = lng >= 1 ? (unsigned long long)av : (unsigned long long)(unsigned)av;
+            spec[n++] = 'l'; spec[n++] = 'l'; spec[n++] = 'l'; spec[n++] = (char)k; spec[n] = 0;
+            o += sprintf(o, spec, v);
+        } else if (k == 'c') {
+            *o++ = (char)av;
+        } else if (k == 's') {
+            const char *s = (const char *)(uintptr_t)(unsigned)av;
+            spec[n++] = 's'; spec[n] = 0;
+            o += sprintf(o, spec, s ? s : "(null)");
+        } else if (k == 'p') {
+            void *p = (void *)(uintptr_t)(unsigned)av;
+            o += sprintf(o, "%p", p);
+        } else {
+            *o++ = '%'; *o++ = k;
+        }
+    }
+    *o = 0;
+    return (long)(o - out);
+}
+
+/* sceSifFreeSysMemory (0x00336E50): sin SIF; no hay nada que liberar. */
+long func_00336E50(void *p) { (void)p; return 0; }
