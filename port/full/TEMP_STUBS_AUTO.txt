@@ -1,17 +1,12 @@
 # generado por port/tools/link_full.py: funciones del JUEGO (no SDK) sin C que el enlace cubre con un stub que
 # devuelve 0 (full_stub_game en port/full/mem.c; BT2_STUB_STRICT=1 las convierte en error). Motivo comun: aun sin C
-# (batch 10 / overlay DBZP.BIN). Desaparecen solas cuando exista el C. 123 funciones; 80 de ellas se referencian.
+# (batch 10 / overlay DBZP.BIN). Desaparecen solas cuando exista el C. 118 funciones; 79 de ellas se referencian.
 00100258 func_00100258
-003007F8 func_003007F8
 00300898 func_00300898
 003009D8 func_003009D8  (solo en la tabla de punteros)
 00300B00 func_00300B00  (solo en la tabla de punteros)
 00300BC8 func_00300BC8  (solo en la tabla de punteros)
 00300CD0 func_00300CD0
-00300E30 func_00300E30  (solo en la tabla de punteros)
-00300EB0 func_00300EB0  (solo en la tabla de punteros)
-00300FC8 func_00300FC8  (solo en la tabla de punteros)
-00301040 func_00301040  (solo en la tabla de punteros)
 003010D0 func_003010D0  (solo en la tabla de punteros)
 003012B0 func_003012B0  (solo en la tabla de punteros)
 003016E0 func_003016E0

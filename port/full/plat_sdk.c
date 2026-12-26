@@ -101,14 +101,16 @@ void __sigtramp_r(u32 r, s32 sig) { (void)r; (void)sig; }
 void __register_frame_info(u32 a, u32 b) { (void)a; (void)b; }
 void __register_frame_info_table(u32 a, u32 b) { (void)a; (void)b; }
 u32 __deregister_frame_info(u32 a) { (void)a; return 0; }
+#ifndef __CRT__NO_INLINE
+#define __CRT__NO_INLINE
+#endif
 /* __ieee754_*f: libm del host (mismos resultados salvo ulp) */
-#include <math.h>
-float __ieee754_acosf(float x) { return acosf(x); }
-float __ieee754_asinf(float x) { return asinf(x); }
-float __ieee754_atan2f(float y, float x) { return atan2f(y, x); }
-float __ieee754_logf(float x) { return logf(x); }
-float __ieee754_powf(float x, float y) { return powf(x, y); }
-float __ieee754_sqrtf(float x) { return sqrtf(x); }
+float __ieee754_acosf(float x) { return __builtin_acosf(x); }
+float __ieee754_asinf(float x) { return __builtin_asinf(x); }
+float __ieee754_atan2f(float y, float x) { return __builtin_atan2f(y, x); }
+float __ieee754_logf(float x) { return __builtin_logf(x); }
+float __ieee754_powf(float x, float y) { return __builtin_powf(x, y); }
+float __ieee754_sqrtf(float x) { return __builtin_sqrtf(x); }
 
 /* ---- libmpeg: sin decodificador todavia (etapa 6: plat_mpeg2.c de BT3). Todo "correcto"; no se entrega ninguna imagen. */
 s32 sceMpegInit(void) { return 1; }
@@ -832,8 +834,8 @@ long func_00303AB8(u32 a0, u32 a1) {
 /* ---- Bloque 3 NATIVE_SAFE (20 funciones) portadas a C nativo ---- */
 extern long func_003053C8(u32 a0, u32 a1);
 extern long func_003070D0(u32 a0);
-extern long long func_00320EF8(long long a0, long long a1);
-extern long long func_00320860(long long a0, long long a1);
+extern long long __moddi3(long long a0, long long a1);
+extern long long __divdi3(long long a0, long long a1);
 /* strlen host: 0x00325DCC mapea a strlen (sdk_stubs) */
 
 long func_00303B48(void) { /* Hud_Term */
@@ -1011,11 +1013,11 @@ long func_003071B8(long long a0, u32 a1, u32 a2) {
     u32 s4 = a2;
     for (;;) {
         if (!(s2 < 32)) break;
-        long long rem = func_00320EF8(s0, 10);
+        long long rem = __moddi3(s0, 10);
         u32 digit = (u32)rem & 0xFFu;
         u32 s1 = s3 + (u32)s2;
         *(unsigned char *)s1 = (unsigned char)digit;
-        s0 = func_00320860(s0, 10);
+        s0 = __divdi3(s0, 10);
         s2 = s2 + 1;
         if (s0 == 0) break;
     }
@@ -2382,4 +2384,1015 @@ long func_0033A7C8(u32 a0, u32 a1, u32 a2) {
         *(u32 *)(uintptr_t)(a0 + i * 4) = *(u32 *)(uintptr_t)(a1 + i * 4);
     }
     return 0;
+}
+
+/* ---- LIBC_LIBM bloque 1: implementaciones nativas (21 funciones) ---- */
+
+/* 0x00301040 */
+void func_00301040(void *a0) { memset(a0, 0, 56); }
+
+/* 0x0030D398 fabsf */
+float fabsf(float x) {
+    unsigned u; memcpy(&u, &x, 4); u &= 0x7fffffffu; memcpy(&x, &u, 4); return x;
+}
+
+/* 0x0030D3C0 floorf */
+float floorf(float x) { return __builtin_floorf(x); }
+
+/* 0x0030FCB8 ldexpf */
+float func_0030FCB8(float x, int exp) { return __builtin_ldexpf(x, exp); }
+
+/* 0x0030FD80 copysignf */
+float func_0030FD80(float x, float y) { return __builtin_copysignf(x, y); }
+
+/* 0x003207E8 __muldi3 */
+long long __muldi3(long long a, long long b) { return a * b; }
+
+/* 0x00320EF8 __moddi3 */
+long long __moddi3(long long a, long long b) { return b ? a % b : 0; }
+
+/* 0x00321588 __umoddi3 */
+unsigned long long __umoddi3(unsigned long long a, unsigned long long b) { return b ? a % b : 0; }
+
+/* 0x00321AF0 __floatdisf */
+float __floatdisf(long long a) { return (float)a; }
+
+/* 0x00321BD8 __fixunssfdi */
+unsigned long long __fixunssfdi(unsigned int bits) {
+    float f; memcpy(&f, &bits, 4);
+    if (!(f > 0.0f)) return 0;
+    return (unsigned long long)f;
+}
+
+/* 0x00322600 litodp */
+long long litodp(int a0) {
+    double d = (double)a0;
+    long long r; memcpy(&r, &d, 8); return r;
+}
+
+/* 0x003226B8 dptoli */
+int dptoli(long long bits) {
+    double d; memcpy(&d, &bits, 8);
+    if (d >= 2147483647.0) return 2147483647;
+    if (d <= -2147483648.0) return -2147483648;
+    return (int)d;
+}
+
+/* 0x00322788 dptofp */
+unsigned int func_00322788(long long bits) {
+    double d; memcpy(&d, &bits, 8);
+    float f = (float)d;
+    unsigned int r; memcpy(&r, &f, 4); return r;
+}
+
+/* 0x003227E0 dptoul */
+unsigned int func_003227E0(long long bits) {
+    double d; memcpy(&d, &bits, 8);
+    if (d <= 0.0) return 0;
+    if (d >= 4294967296.0) return 0xFFFFFFFFu;
+    return (unsigned int)d;
+}
+
+/* 0x0032CC08 */
+int func_0032CC08(long long bits) {
+    double d; memcpy(&d, &bits, 8);
+    return __builtin_isnan(d) ? 0 : 1;
+}
+
+/* 0x0032CC50 */
+int func_0032CC50(long long bits) {
+    double d; memcpy(&d, &bits, 8);
+    return __builtin_isnan(d) ? 1 : 0;
+}
+
+/* 0x003305A8 ftoi */
+int ftoi(long long bits) {
+    double d; memcpy(&d, &bits, 8);
+    return (int)__builtin_lrint(d);
+}
+
+/* 0x00339CA0 */
+void func_00339CA0(unsigned long long a0, unsigned int a1ptr, unsigned int a2ptr) {
+    unsigned long long q = a0 / 0x08CA0000ULL;
+    if (a1ptr) *(unsigned int *)(uintptr_t)a1ptr = (unsigned int)q;
+    if (a2ptr) {
+        unsigned long long r = a0 % 0x08CA0000ULL;
+        unsigned long long val = (r * 1000000ULL) / 0x08CA0000ULL;
+        *(unsigned int *)(uintptr_t)a2ptr = (unsigned int)val;
+    }
+}
+
+/* 0x00339D48 */
+unsigned long long func_00339D48(unsigned long long a0, unsigned long long a1) {
+    return a0 * 0x08CA0000ULL + (a1 * 0x08CA0000ULL) / 1000000ULL;
+}
+
+/* 0x0033AF60 __udivdi3 */
+unsigned long long __udivdi3(unsigned long long a, unsigned long long b) { return b ? a / b : 0; }
+
+/* 0x0033B4E0 __fixunsdfdi */
+unsigned long long __fixunsdfdi(long long bits) {
+    double d; memcpy(&d, &bits, 8);
+    if (!(d > 0.0) || d != d) return 0;
+    if (d >= 1.8446744073709552e19) return ~0ULL;
+    return (unsigned long long)d;
+}
+
+/* ---- LIBC_LIBM bloque 2 (port nativo) ---- */
+#include <stdarg.h>
+#include <math.h>
+#include <errno.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+typedef struct Bigint { uint32_t next; int k, maxwds, sign, wds; uint32_t x[1]; } Bigint;
+
+static int __mcmp(Bigint *a, Bigint *b) {
+    int wa = a->wds, wb = b->wds;
+    int v0 = wa - wb;
+    if (v0 != 0) return v0;
+    uint32_t *a3 = a->x + (wa - 1);
+    uint32_t *t1 = b->x + (wb - 1);
+    uint32_t *pa0 = a->x;
+    while (1) {
+        uint32_t a1 = *a3;
+        uint32_t a0 = *t1;
+        uint32_t t0 = (pa0 < a3) ? 1 : 0;
+        if (a1 != a0) return (a1 < a0) ? -1 : 1;
+        if (t0 == 0) break;
+        a3--; t1--;
+    }
+    return 0;
+}
+
+static void submul_bigint(Bigint *b, Bigint *S, int s0, uint32_t mul) {
+    uint32_t *t3 = S->x;
+    uint32_t *t2 = b->x;
+    uint32_t *s3 = S->x + s0;
+    uint32_t v1 = 0;
+    int t4 = 0;
+    int a3;
+    do {
+        uint32_t a0 = *t3++;
+        uint32_t a2 = *t2;
+        a3 = (s3 < t3) ? 1 : 0;
+        uint32_t lowS = a0 & 0xffffu;
+        a0 >>= 16;
+        uint32_t lowprod = lowS * mul;
+        uint32_t highprod = a0 * mul;
+        uint32_t sum = lowprod + v1;
+        uint32_t a1low = sum & 0xffffu;
+        uint32_t carry = sum >> 16;
+        uint32_t t0 = highprod + carry;
+        uint32_t lowB = a2 & 0xffffu;
+        int32_t v1new = (int32_t)lowB - (int32_t)a1low + t4;
+        uint32_t highB = a2 >> 16;
+        uint32_t t0low = t0 & 0xffffu;
+        int32_t t4new = v1new >> 16;
+        int32_t a1high = (int32_t)highB - (int32_t)t0low + t4new;
+        int32_t t4next = a1high >> 16;
+        *t2 = (uint32_t)((a1high & 0xffff) << 16) | (uint32_t)(v1new & 0xffff);
+        t2++;
+        v1 = t0 >> 16;
+        t4 = t4next;
+    } while (a3 == 0);
+}
+
+int quorem(Bigint *b, Bigint *S) {
+    int s0 = S->wds;
+    if (b->wds < s0) return 0;
+    s0--;
+    uint32_t t5 = b->x[s0];
+    uint32_t v1 = S->x[s0];
+    uint32_t s5 = t5 / (v1 + 1);
+    int s2 = (int)s5;
+    if (s2 != 0) {
+        submul_bigint(b, S, S->wds - 1, s5);
+        uint32_t *t1 = b->x + s0;
+        if (t5 == 0) {
+            t1--;
+            s0--;
+            while (b->x < t1) {
+                if (*t1 != 0) break;
+                t1--;
+                s0--;
+            }
+            b->wds = s0;
+        }
+        if (__mcmp(b, S) < 0) return s2;
+        s2 = s5 + 1;
+        submul_bigint(b, S, S->wds - 1, (uint32_t)s2);
+        t1 = b->x + s0;
+        v1 = *t1;
+        if (v1 == 0) {
+            while (1) {
+                t1--;
+                s0--;
+                if (!(b->x < t1)) { b->wds = s0; break; }
+                v1 = *t1;
+                if (v1 != 0) { b->wds = s0; break; }
+            }
+        }
+        return s2;
+    } else {
+        if (__mcmp(b, S) < 0) return 0;
+        s2 = 1;
+        submul_bigint(b, S, S->wds - 1, 1);
+        int s0b = b->wds - 1;
+        uint32_t *t1b = b->x + s0b;
+        uint32_t v1b = *t1b;
+        if (v1b == 0) {
+            while (1) {
+                t1b--;
+                s0b--;
+                if (!(b->x < t1b)) { b->wds = s0b; break; }
+                v1b = *t1b;
+                if (v1b != 0) { b->wds = s0b; break; }
+            }
+        }
+        return s2;
+    }
+}
+
+/* fdlibm macros */
+typedef int __int32_t;
+typedef unsigned int __uint32_t;
+#define GET_FLOAT_WORD(i,d) do { union { float f; unsigned int __v; } _u; _u.f=(d); (i)=_u.__v; } while(0)
+#define SET_FLOAT_WORD(d,i) do { union { float f; unsigned int __v; } _u; _u.__v=(i); (d)=_u.f; } while(0)
+
+#define one rem_one
+#define zero rem_zero
+#define two8 rem_two8
+#define twon8 rem_twon8
+/* kf_rem_pio2.c -- float version of k_rem_pio2.c
+ * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+ */
+
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice 
+ * is preserved.
+ * ====================================================
+ */
+
+
+
+/* In the float version, the input parameter x contains 8 bit
+   integers, not 24 bit integers.  113 bit precision is not supported.  */
+
+#ifdef __STDC__
+static const int init_jk[] = {4,7,9}; /* initial value for jk */
+#else
+static int init_jk[] = {4,7,9}; 
+#endif
+
+#ifdef __STDC__
+static const float PIo2[] = {
+#else
+static float PIo2[] = {
+#endif
+  1.5703125000e+00, /* 0x3fc90000 */
+  4.5776367188e-04, /* 0x39f00000 */
+  2.5987625122e-05, /* 0x37da0000 */
+  7.5437128544e-08, /* 0x33a20000 */
+  6.0026650317e-11, /* 0x2e840000 */
+  7.3896444519e-13, /* 0x2b500000 */
+  5.3845816694e-15, /* 0x27c20000 */
+  5.6378512969e-18, /* 0x22d00000 */
+  8.3009228831e-20, /* 0x1fc40000 */
+  3.2756352257e-22, /* 0x1bc60000 */
+  6.3331015649e-25, /* 0x17440000 */
+};
+
+#ifdef __STDC__
+static const float			
+#else
+static float			
+#endif
+zero   = 0.0,
+one    = 1.0,
+two8   =  2.5600000000e+02, /* 0x43800000 */
+twon8  =  3.9062500000e-03; /* 0x3b800000 */
+
+#ifdef __STDC__
+	int __kernel_rem_pio2f(float *x, float *y, int e0, int nx, int prec, const __int32_t *ipio2) 
+#else
+	int __kernel_rem_pio2f(x,y,e0,nx,prec,ipio2) 	
+	float x[], y[]; int e0,nx,prec; __int32_t ipio2[];
+#endif
+{
+	__int32_t jz,jx,jv,jp,jk,carry,n,iq[20],i,j,k,m,q0,ih;
+	float z,fw,f[20],fq[20],q[20];
+
+    /* initialize jk*/
+	jk = init_jk[prec];
+	jp = jk;
+
+    /* determine jx,jv,q0, note that 3>q0 */
+	jx =  nx-1;
+	jv = (e0-3)/8; if(jv<0) jv=0;
+	q0 =  e0-8*(jv+1);
+
+    /* set up f[0] to f[jx+jk] where f[jx+jk] = ipio2[jv+jk] */
+	j = jv-jx; m = jx+jk;
+	for(i=0;i<=m;i++,j++) f[i] = (j<0)? zero : (float) ipio2[j];
+
+    /* compute q[0],q[1],...q[jk] */
+	for (i=0;i<=jk;i++) {
+	    for(j=0,fw=0.0;j<=jx;j++) fw += x[j]*f[jx+i-j]; q[i] = fw;
+	}
+
+	jz = jk;
+recompute:
+    /* distill q[] into iq[] reversingly */
+	for(i=0,j=jz,z=q[jz];j>0;i++,j--) {
+	    fw    =  (float)((__int32_t)(twon8* z));
+	    iq[i] =  (__int32_t)(z-two8*fw);
+	    z     =  q[j-1]+fw;
+	}
+
+    /* compute n */
+	z  = scalbnf(z,(int)q0);	/* actual value of z */
+	z -= (float)8.0*floorf(z*(float)0.125);	/* trim off integer >= 8 */
+	n  = (__int32_t) z;
+	z -= (float)n;
+	ih = 0;
+	if(q0>0) {	/* need iq[jz-1] to determine n */
+	    i  = (iq[jz-1]>>(8-q0)); n += i;
+	    iq[jz-1] -= i<<(8-q0);
+	    ih = iq[jz-1]>>(7-q0);
+	} 
+	else if(q0==0) ih = iq[jz-1]>>8;
+	else if(z>=(float)0.5) ih=2;
+
+	if(ih>0) {	/* q > 0.5 */
+	    n += 1; carry = 0;
+	    for(i=0;i<jz ;i++) {	/* compute 1-q */
+		j = iq[i];
+		if(carry==0) {
+		    if(j!=0) {
+			carry = 1; iq[i] = 0x100- j;
+		    }
+		} else  iq[i] = 0xff - j;
+	    }
+	    if(q0>0) {		/* rare case: chance is 1 in 12 */
+	        switch(q0) {
+	        case 1:
+	    	   iq[jz-1] &= 0x7f; break;
+	    	case 2:
+	    	   iq[jz-1] &= 0x3f; break;
+	        }
+	    }
+	    if(ih==2) {
+		z = one - z;
+		if(carry!=0) z -= scalbnf(one,(int)q0);
+	    }
+	}
+
+    /* check if recomputation is needed */
+	if(z==zero) {
+	    j = 0;
+	    for (i=jz-1;i>=jk;i--) j |= iq[i];
+	    if(j==0) { /* need recomputation */
+		for(k=1;iq[jk-k]==0;k++);   /* k = no. of terms needed */
+
+		for(i=jz+1;i<=jz+k;i++) {   /* add q[jz+1] to q[jz+k] */
+		    f[jx+i] = (float) ipio2[jv+i];
+		    for(j=0,fw=0.0;j<=jx;j++) fw += x[j]*f[jx+i-j];
+		    q[i] = fw;
+		}
+		jz += k;
+		goto recompute;
+	    }
+	}
+
+    /* chop off zero terms */
+	if(z==(float)0.0) {
+	    jz -= 1; q0 -= 8;
+	    while(iq[jz]==0) { jz--; q0-=8;}
+	} else { /* break z into 8-bit if necessary */
+	    z = scalbnf(z,-(int)q0);
+	    if(z>=two8) { 
+		fw = (float)((__int32_t)(twon8*z));
+		iq[jz] = (__int32_t)(z-two8*fw);
+		jz += 1; q0 += 8;
+		iq[jz] = (__int32_t) fw;
+	    } else iq[jz] = (__int32_t) z ;
+	}
+
+    /* convert integer "bit" chunk to floating-point value */
+	fw = scalbnf(one,(int)q0);
+	for(i=jz;i>=0;i--) {
+	    q[i] = fw*(float)iq[i]; fw*=twon8;
+	}
+
+    /* compute PIo2[0,...,jp]*q[jz,...,0] */
+	for(i=jz;i>=0;i--) {
+	    for(fw=0.0,k=0;k<=jp&&k<=jz-i;k++) fw += PIo2[k]*q[i+k];
+	    fq[jz-i] = fw;
+	}
+
+    /* compress fq[] into y[] */
+	switch(prec) {
+	    case 0:
+		fw = 0.0;
+		for (i=jz;i>=0;i--) fw += fq[i];
+		y[0] = (ih==0)? fw: -fw; 
+		break;
+	    case 1:
+	    case 2:
+		fw = 0.0;
+		for (i=jz;i>=0;i--) fw += fq[i]; 
+		y[0] = (ih==0)? fw: -fw; 
+		fw = fq[0]-fw;
+		for (i=1;i<=jz;i++) fw += fq[i];
+		y[1] = (ih==0)? fw: -fw; 
+		break;
+	    case 3:	/* painful */
+		for (i=jz;i>0;i--) {
+		    fw      = fq[i-1]+fq[i]; 
+		    fq[i]  += fq[i-1]-fw;
+		    fq[i-1] = fw;
+		}
+		for (i=jz;i>1;i--) {
+		    fw      = fq[i-1]+fq[i]; 
+		    fq[i]  += fq[i-1]-fw;
+		    fq[i-1] = fw;
+		}
+		for (fw=0.0,i=jz;i>=2;i--) fw += fq[i]; 
+		if(ih==0) {
+		    y[0] =  fq[0]; y[1] =  fq[1]; y[2] =  fw;
+		} else {
+		    y[0] = -fq[0]; y[1] = -fq[1]; y[2] = -fw;
+		}
+	}
+	return n&7;
+}
+
+#undef one
+#undef zero
+#undef two8
+#undef twon8
+
+#define one tan_one
+#define pio4 tan_pio4
+#define pio4lo tan_pio4lo
+#define T tan_T
+/* kf_tan.c -- float version of k_tan.c
+ * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+ */
+
+/*
+ * ====================================================
+ * Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+ *
+ * Developed at SunPro, a Sun Microsystems, Inc. business.
+ * Permission to use, copy, modify, and distribute this
+ * software is freely granted, provided that this notice 
+ * is preserved.
+ * ====================================================
+ */
+
+
+#ifdef __STDC__
+static const float 
+#else
+static float 
+#endif
+one   =  1.0000000000e+00, /* 0x3f800000 */
+pio4  =  7.8539812565e-01, /* 0x3f490fda */
+pio4lo=  3.7748947079e-08, /* 0x33222168 */
+T[] =  {
+  3.3333334327e-01, /* 0x3eaaaaab */
+  1.3333334029e-01, /* 0x3e088889 */
+  5.3968254477e-02, /* 0x3d5d0dd1 */
+  2.1869488060e-02, /* 0x3cb327a4 */
+  8.8632395491e-03, /* 0x3c11371f */
+  3.5920790397e-03, /* 0x3b6b6916 */
+  1.4562094584e-03, /* 0x3abede48 */
+  5.8804126456e-04, /* 0x3a1a26c8 */
+  2.4646313977e-04, /* 0x398137b9 */
+  7.8179444245e-05, /* 0x38a3f445 */
+  7.1407252108e-05, /* 0x3895c07a */
+ -1.8558637748e-05, /* 0xb79bae5f */
+  2.5907305826e-05, /* 0x37d95384 */
+};
+
+#ifdef __STDC__
+	float __kernel_tanf(float x, float y, int iy)
+#else
+	float __kernel_tanf(x, y, iy)
+	float x,y; int iy;
+#endif
+{
+	float z,r,v,w,s;
+	__int32_t ix,hx;
+	GET_FLOAT_WORD(hx,x);
+	ix = hx&0x7fffffff;	/* high word of |x| */
+	if(ix<0x31800000)			/* x < 2**-28 */
+	    {if((int)x==0) {			/* generate inexact */
+		if((ix|(iy+1))==0) return one/fabsf(x);
+		else return (iy==1)? x: -one/x;
+	    }
+	    }
+	if(ix>=0x3f2ca140) { 			/* |x|>=0.6744 */
+	    if(hx<0) {x = -x; y = -y;}
+	    z = pio4-x;
+	    w = pio4lo-y;
+	    x = z+w; y = 0.0;
+	}
+	z	=  x*x;
+	w 	=  z*z;
+    /* Break x^5*(T[1]+x^2*T[2]+...) into
+     *	  x^5(T[1]+x^4*T[3]+...+x^20*T[11]) +
+     *	  x^5(x^2*(T[2]+x^4*T[4]+...+x^22*[T12]))
+     */
+	r = T[1]+w*(T[3]+w*(T[5]+w*(T[7]+w*(T[9]+w*T[11]))));
+	v = z*(T[2]+w*(T[4]+w*(T[6]+w*(T[8]+w*(T[10]+w*T[12])))));
+	s = z*x;
+	r = y + z*(s*(r+v)+y);
+	r += T[0]*s;
+	w = x+r;
+	if(ix>=0x3f2ca140) {
+	    v = (float)iy;
+	    return (float)(1-((hx>>30)&2))*(v-(float)2.0*(x-(w*w/(w+v)-r)));
+	}
+	if(iy==1) return w;
+	else {		/* if allow error up to 2 ulp, 
+			   simply return -1.0/(x+r) here */
+     /*  compute -1.0/(x+r) accurately */
+	    float a,t;
+	    __int32_t i;
+	    z  = w;
+	    GET_FLOAT_WORD(i,z);
+	    SET_FLOAT_WORD(z,i&0xfffff000);
+	    v  = r-(z - x); 	/* z+v = r+x */
+	    t = a  = -(float)1.0/w;	/* a = -1.0/w */
+	    GET_FLOAT_WORD(i,t);
+	    SET_FLOAT_WORD(t,i&0xfffff000);
+	    s  = (float)1.0+t*z;
+	    return t+a*(s+t*v);
+	}
+}
+
+#undef one
+#undef pio4
+#undef pio4lo
+#undef T
+
+
+/* ---- new functions ---- */
+s32 func_00300E30(u32 s_, u32 end_, s32 base) {
+    const unsigned char *t0 = (const unsigned char *)(uintptr_t)s_;
+    u32 t1 = 0;
+    if (base == 0) base = 10;
+    for (;;) {
+        unsigned char c = *t0;
+        s32 v;
+        if (c >= '0' && c <= '9') v = c - '0';
+        else if (c >= 'a' && c <= 'f') v = c - 'a' + 10;
+        else if (c >= 'A' && c <= 'F') v = c - 'A' + 10;
+        else break;
+        t1 = t1 * (u32)base + (u32)v;
+        t0++;
+    }
+    if (end_) *(u32 *)(uintptr_t)end_ = (u32)(uintptr_t)t0;
+    return (s32)t1;
+}
+
+s32 func_00300EB0(u32 str, u32 result_ptr, s32 ignored) {
+    (void)ignored;
+    size_t len = strlen((const char *)(uintptr_t)str);
+    if (len >= 18) {
+    }
+    u32 sp = str;
+    u32 val = (u32)func_00300E30(str, (u32)(uintptr_t)&sp, 16);
+    char *p = (char *)(uintptr_t)sp;
+    if (p && *p != 0) { p++; sp = (u32)(uintptr_t)p; }
+    if (result_ptr) *(u32 *)(uintptr_t)result_ptr = sp;
+    return (s32)val;
+}
+
+long func_00300FC8(u32 str) {
+    u32 endptr = 0;
+    func_00300EB0(str, (u32)(uintptr_t)&endptr, 0);
+    return endptr;
+}
+
+long func_003007F8(u32 fmt) {
+    u32 slots[8] = { 0,0,0,0,0,0,0,0 };
+    return func_00329198(0x00356ff0u, fmt, (u32)(uintptr_t)slots);
+}
+
+s32 dpcmp(long long a_bits, long long b_bits) {
+    double a, b; memcpy(&a, &a_bits, 8); memcpy(&b, &b_bits, 8);
+    if (a < b) return -1;
+    if (a > b) return 1;
+    return 0;
+}
+
+const char * __sccl(char *tab, const char *fmt) {
+    int v;
+    const char *start = fmt;
+    if (*fmt == '^') { v = 1; fmt++; } else v = 0;
+    memset(tab, v, 256);
+    for (;;) {
+        int c = (unsigned char)*fmt++;
+        if (c == 0) return fmt - 1;
+        if (c == ']') {
+            break;
+        }
+        if (c == '-' && fmt[0] != ']' && (fmt - 2 >= start) ) {
+            int c2 = (unsigned char)*fmt++;
+            if (c2 == 0) return fmt - 1;
+            int i;
+            for (i = c; i <= c2; i++) tab[i] = 1 - v;
+        } else {
+            tab[c] = 1 - v;
+        }
+    }
+    return fmt;
+}
+
+s32 __swsetup(u32 fp) { (void)fp; return 0; }
+
+s32 func_0032E208(u32 errptr, s32 fd, u32 buf, u32 n) {
+    ssize_t r = read(fd, (void *)(uintptr_t)buf, (size_t)n);
+    if (r < 0 && errptr) *(s32 *)(uintptr_t)errptr = errno;
+    return (s32)r;
+}
+s32 func_0032DFD8(u32 errptr, s32 fd, u32 buf, u32 n) {
+    ssize_t r = write(fd, (const void *)(uintptr_t)buf, (size_t)n);
+    if (r < 0 && errptr) *(s32 *)(uintptr_t)errptr = errno;
+    return (s32)r;
+}
+s32 func_0032E0F0(u32 errptr, s32 fd) {
+    int r = close(fd);
+    if (r < 0 && errptr) *(s32 *)(uintptr_t)errptr = errno;
+    return r;
+}
+s32 func_0032E1A8(u32 errptr, s32 fd, s32 off, s32 whence) {
+    off_t r = lseek(fd, (off_t)off, whence);
+    if (r == (off_t)-1 && errptr) *(s32 *)(uintptr_t)errptr = errno;
+    return (s32)r;
+}
+
+s32 __sread(u32 fp_, u32 buf_, s32 n) {
+    u32 *fp = (u32 *)(uintptr_t)fp_;
+    s32 fd = *(s16 *)((char *)fp + 14);
+    u32 errptr = fp[21];
+    s32 r = func_0032E208(errptr, fd, buf_, (u32)n);
+    if (r >= 0) {
+        fp[20] = fp[20] + (u32)r;
+    } else {
+        u16 flags = *(u16 *)((char *)fp + 12);
+        flags &= 0xefff;
+        *(u16 *)((char *)fp + 12) = flags;
+    }
+    return r;
+}
+s32 __swrite(u32 fp_, u32 buf_, s32 n) {
+    u32 *fp = (u32 *)(uintptr_t)fp_;
+    u16 flags = *(u16 *)((char *)fp + 12);
+    s32 fd = *(s16 *)((char *)fp + 14);
+    u32 errptr = fp[21];
+    if (flags & 0x100) {
+        func_0032E1A8(errptr, fd, 0, 2);
+    }
+    flags &= 0xefff;
+    *(u16 *)((char *)fp + 12) = flags;
+    return func_0032DFD8(errptr, fd, buf_, (u32)n);
+}
+s32 __sseek(u32 fp_, s32 off, s32 whence) {
+    u32 *fp = (u32 *)(uintptr_t)fp_;
+    s32 fd = *(s16 *)((char *)fp + 14);
+    u32 errptr = fp[21];
+    s32 r = func_0032E1A8(errptr, fd, off, whence);
+    if (r == -1) {
+        u16 flags = *(u16 *)((char *)fp + 12);
+        flags &= 0xefff;
+        *(u16 *)((char *)fp + 12) = flags;
+    } else {
+        fp[20] = (u32)r;
+        u16 flags = *(u16 *)((char *)fp + 12);
+        flags |= 0x1000;
+        *(u16 *)((char *)fp + 12) = flags;
+    }
+    return r;
+}
+
+s32 vsprintf_r(u32 reent, u32 str, u32 fmt, u32 ap) {
+    (void)reent;
+    return func_00329198(str, fmt, ap);
+}
+
+#include <stdio.h>
+s32 _sceSnprintf(u32 cb, u32 ctx, u32 size, const char *fmt, u32 vargs) {
+    (void)cb;
+    char **bufp = (char **)(uintptr_t)ctx;
+    char *buf = bufp ? *bufp : NULL;
+    uint64_t *a = (uint64_t *)(uintptr_t)vargs;
+    return (s32)snprintf(buf, (size_t)size, fmt,
+        a?a[0]:0, a?a[1]:0, a?a[2]:0, a?a[3]:0,
+        a?a[4]:0, a?a[5]:0, a?a[6]:0, a?a[7]:0);
+}
+s32 sceSnprintf(char *buf, u32 size, const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = vsnprintf(buf, (size_t)size, fmt, ap);
+    va_end(ap);
+    return (s32)r;
+}
+/* appended block */
+#include <stdarg.h>
+#include <math.h>
+
+typedef struct { int type; int sign; int exp; int pad; unsigned long long mant; } bt2_dparts;
+
+static unsigned long long bt2_double_bits(double d) { unsigned long long r; memcpy(&r, &d, 8); return r; }
+static double bt2_bits_double(unsigned long long b) { double d; memcpy(&d, &b, 8); return d; }
+
+static unsigned long long bt2_parts_to_double(const bt2_dparts *p) {
+    unsigned long long mant = p->mant;
+    int type = p->type;
+    int sign = p->sign;
+    int exp = p->exp;
+    if (type < 2) {
+        mant |= 1ULL << 51;
+        exp = 0x7FF;
+    } else if (type == 4) {
+        mant = 0;
+    } else if (type == 2) {
+    } else {
+        if (mant != 0) {
+            if (exp < -1022) {
+                mant = 0;
+            } else if (exp < 1024) {
+                exp += 1023;
+                mant >>= 8;
+            } else {
+                exp = 0x7FF;
+            }
+        }
+    }
+    unsigned long long a2 = 0;
+    unsigned long long v0 = mant & 0x000FFFFFFFFFFFFFULL;
+    a2 |= v0;
+    unsigned long long v1 = ((unsigned long long)(exp & 0x7FF)) << 52;
+    a2 &= 0x800FFFFFFFFFFFFFULL;
+    a2 &= 0x7FFFFFFFFFFFFFFFULL;
+    a2 |= v1;
+    unsigned long long res = a2 | ((unsigned long long)(sign & 1) << 63);
+    return res;
+}
+
+static void bt2_double_to_parts(unsigned long long bits, bt2_dparts *p) {
+    unsigned long long v0 = bits;
+    int sign = (int)(v0 >> 63);
+    unsigned biased = (unsigned)((v0 >> 52) & 0x7FFULL);
+    unsigned long long mant = v0 & 0x000FFFFFFFFFFFFFULL;
+    p->sign = sign;
+    if (biased == 0) {
+        p->type = 2;
+        p->exp = 0;
+        p->mant = mant;
+        p->pad = 0;
+        return;
+    }
+    mant <<= 8;
+    if (biased != 0x7FF) {
+        mant |= 1ULL << 60;
+        p->type = 3;
+        p->exp = (int)biased - 1023;
+        p->mant = mant;
+        p->pad = 0;
+        return;
+    }
+    if (mant != 0) {
+        unsigned long long bit = mant & (1ULL << 51);
+        p->type = bit ? 1 : 0;
+        p->exp = 0x3FF;
+        p->mant = mant;
+        p->pad = 0;
+        return;
+    }
+    p->type = 4;
+    p->exp = 0x3FF;
+    p->mant = 1ULL << 60;
+    p->pad = 0;
+}
+
+long long fptodp(float f) {
+    double d = (double)f;
+    return (long long)bt2_double_bits(d);
+}
+
+void _fpadd_parts(u32 a, u32 b, u32 c) {
+    bt2_dparts *pa = (bt2_dparts *)(uintptr_t)a;
+    bt2_dparts *pb = (bt2_dparts *)(uintptr_t)b;
+    bt2_dparts *pc = (bt2_dparts *)(uintptr_t)c;
+    if (!pa || !pb || !pc) return;
+    double x = bt2_bits_double(bt2_parts_to_double(pa));
+    double y = bt2_bits_double(bt2_parts_to_double(pb));
+    double r = x + y;
+    bt2_double_to_parts(bt2_double_bits(r), pc);
+}
+
+long long dpadd(long long a, long long b) {
+    double x, y, r; memcpy(&x, &a, 8); memcpy(&y, &b, 8);
+    r = x + y; unsigned long long rb = bt2_double_bits(r); return (long long)rb;
+}
+
+long long dpsub(long long a, long long b) {
+    double x, y, r; memcpy(&x, &a, 8); memcpy(&y, &b, 8);
+    r = x - y; unsigned long long rb = bt2_double_bits(r); return (long long)rb;
+}
+
+long long dpmul(long long a, long long b) {
+    double x, y, r; memcpy(&x, &a, 8); memcpy(&y, &b, 8);
+    r = x * y; unsigned long long rb = bt2_double_bits(r); return (long long)rb;
+}
+
+long long dpdiv(long long a, long long b) {
+    double x, y, r; memcpy(&x, &a, 8); memcpy(&y, &b, 8);
+    r = x / y; unsigned long long rb = bt2_double_bits(r); return (long long)rb;
+}
+
+long long __make_dp(int type, int sign, int exp, long long mant) {
+    bt2_dparts p;
+    p.type = type; p.sign = sign; p.exp = exp; p.pad = 0; p.mant = (unsigned long long)mant;
+    return (long long)bt2_parts_to_double(&p);
+}
+
+void std(u32 fp, s32 a1, s32 a2, s32 a3) {
+    u32 *p = (u32 *)(uintptr_t)fp;
+    if (!p) return;
+    p[21] = (u32)a3;
+    *(u16 *)((char *)p + 12) = (u16)a1;
+    *(u16 *)((char *)p + 14) = (u16)a2;
+    p[8] = 0x0032CC90u;
+    p[9] = 0x0032CCF8u;
+    p[10] = 0x0032CD78u;
+    p[11] = 0x0032CDE0u;
+    p[0] = 0; p[1] = 0; p[2] = 0;
+    p[4] = 0; p[5] = 0; p[6] = 0;
+    p[7] = fp;
+}
+
+float strtodf(const char *s, char **endp) {
+    char *e = NULL;
+    double d = strtod(s, &e);
+    if (endp) *endp = e;
+    return (float)d;
+}
+
+s32 func_0032E148(u32 a, u32 b, u32 c) {
+    (void)a; (void)b;
+    if (c) {
+        *(unsigned long long *)(uintptr_t)(c + 0x48) = 0ULL;
+        *(u32 *)(uintptr_t)(c + 4) = 0x2000u;
+    }
+    return 0;
+}
+
+static u32 bt2_sbrk_ptr = 0x00430590u;
+void *sbrk(long incr) {
+    u32 old = bt2_sbrk_ptr;
+    if (incr >= 0) {
+        if (bt2_sbrk_ptr + (u32)incr > 0x01EFE000u) return (void *)-1;
+        bt2_sbrk_ptr += (u32)incr;
+    } else {
+        u32 dec = (u32)(-incr);
+        if (dec > bt2_sbrk_ptr - 0x00430590u) return (void *)-1;
+        bt2_sbrk_ptr -= dec;
+    }
+    return (void *)(uintptr_t)old;
+}
+
+int _sceSnprintf_pf(u32 cb, u32 ctx, int *remaining, const char *fmt, ...) {
+    (void)cb;
+    char **bufp = (char **)(uintptr_t)ctx;
+    char *buf = bufp ? *bufp : NULL;
+    va_list ap;
+    va_start(ap, fmt);
+    int size = (remaining && *remaining > 0) ? *remaining : 0;
+    int r = 0;
+    if (size > 0 && buf) {
+        r = vsnprintf(buf, (size_t)size, fmt, ap);
+        if (r < 0) r = 0;
+        if (r >= size) { r = size - 1; if (size > 0) buf[size - 1] = 0; }
+    }
+    va_end(ap);
+    if (remaining) {
+        *remaining -= r;
+        if (*remaining < 0) *remaining = 0;
+    }
+    return r;
+}
+
+int sceVsnprintf(char *str, size_t size, const char *format, va_list arg) {
+    return vsnprintf(str, size, format, arg);
+}
+
+int sceVprintf(const char *format, va_list arg) {
+    return vprintf(format, arg);
+}
+
+int func_00331790(const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = vprintf(fmt, ap);
+    va_end(ap);
+    return r;
+}
+/* 0x00330638 printfloat */
+int printfloat(u32 cb, u32 ctx, int *remaining, long long value_bits) {
+    double value; memcpy(&value, &value_bits, 8);
+    int s4 = 0;
+    double val = value;
+    int s2 = 0;
+    if (remaining && *remaining <= 0) return 0;
+    if (dpcmp(value_bits, bt2_double_bits(0.0)) < 0) {
+        s4 = 1;
+        val = 0.0 - value;
+        _sceSnprintf_pf(0, ctx, remaining, "%s", "-");
+    }
+    if (val != 0.0) {
+        long long val_bits; memcpy(&val_bits, &val, 8);
+        if (dpcmp(val_bits, bt2_double_bits(0.1)) < 0) {
+            while (dpcmp(val_bits, bt2_double_bits(0.1)) < 0) {
+                val = val * 10.0;
+                s2--;
+                memcpy(&val_bits, &val, 8);
+            }
+        } else if (dpcmp(val_bits, bt2_double_bits(1.0)) >= 0) {
+            while (dpcmp(val_bits, bt2_double_bits(1.0)) >= 0) {
+                val = val / 10.0;
+                s2++;
+                memcpy(&val_bits, &val, 8);
+            }
+        }
+    } else {
+        s2 = 0;
+    }
+    int rounded = 0;
+    if (val != 0.0) {
+        double scaled = val * 1000000.0;
+        rounded = (int)__builtin_lrint(scaled);
+    }
+    int total = s4 ? 1 : 0;
+    if (remaining && *remaining > 0) {
+        int r = _sceSnprintf_pf(0, ctx, remaining, "0.%d", rounded);
+        total += r;
+        if (s2 >= 0) {
+            r = _sceSnprintf_pf(0, ctx, remaining, "e+%d", s2);
+        } else {
+            r = _sceSnprintf_pf(0, ctx, remaining, "e%d", s2);
+        }
+        total += r;
+    }
+    return total;
+}
+
+/* ---- port manual LIBC_LIBM seguros (2026-12-26): solo host-mapeables/simples ---- */
+/* 0x0032AB10 func_0032AB10: thunk a _fwalk(ptr, fflush) => fflush(NULL) en el host. */
+long func_0032AB10(u32 r) { (void)r; fflush(NULL); return 0; }
+/* 0x0032F418 func_0032F418: inicializa buffer de stream (size 8192, ptr 0). */
+long func_0032F418(u32 a0, u32 a1) {
+    (void)a0;
+    if (a1) {
+        *(u32 *)(uintptr_t)(a1 + 4) = 8192;
+        *(u64 *)(uintptr_t)(a1 + 72) = 0;
+    }
+    return 0;
+}
+/* 0x0032F5D8 func_0032F5D8: helper de cache (enmascara bits y salta a 0x32f4b0); host no tiene cache EE. */
+long func_0032F5D8(u32 a0, u32 a1) { (void)a0; (void)a1; return 0; }
+/* 0x0032F718 func_0032F718: helper de cache (enmascara bits y salta a 0x32f5f0); host no tiene cache EE. */
+long func_0032F718(u32 a0, u32 a1) { (void)a0; (void)a1; return 0; }
+
+
+/* 0x003257A8 func_003257A8 (_sprintf_r): sprintf reentrante de newlib. Ignora el _reent y delega a vsprintf del host. */
+int func_003257A8(void *reent, char *str, const char *fmt, ...) {
+    va_list ap;
+    int r;
+    (void)reent;
+    va_start(ap, fmt);
+    r = vsprintf(str, fmt, ap);
+    va_end(ap);
+    return r;
+}
+
+/* 0x003258C8 func_003258C8 (sscanf): sscanf estandar; delega a vsscanf del host. */
+int func_003258C8(const char *str, const char *fmt, ...) {
+    va_list ap;
+    int r;
+    va_start(ap, fmt);
+    r = vsscanf(str, fmt, ap);
+    va_end(ap);
+    return r;
 }
