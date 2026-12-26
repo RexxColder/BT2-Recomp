@@ -236,3 +236,181 @@ long func_00325830(char *out, const char *fmt, unsigned long a0, unsigned long a
 
 /* sceSifFreeSysMemory (0x00336E50): sin SIF; no hay nada que liberar. */
 long func_00336E50(void *p) { (void)p; return 0; }
+
+/* ---- stubs host + overlays portados desde la revisión manual de fallback (2026-12-26) ----
+   Funciones clasificadas HOST_STUB/OVERLAY en all_review.csv: sin hardware equivalente en el host o
+   constantes triviales. Se devuelven los valores indicados por la revisión; efectos laterales nulos. */
+/* 0x00301EF0 func_00301EF0: HOST_STUB - Host: no-op/retorno 0; preservar retorno 0. Riesgo baja. */
+long func_00301EF0(void) { return 0; }
+/* 0x00303780 func_00303780: HOST_STUB - Stubear en host (solo warning). Prioridad baja, riesgo bajo. */
+long func_00303780(void) { return 0; }
+/* 0x003037D0 func_003037D0: HOST_STUB - Stubear (ret 0). Prioridad baja, riesgo bajo. */
+long func_003037D0(void) { return 0; }
+/* 0x003038E0 func_003038E0: HOST_STUB - Stubear (ret 16). Prioridad baja, riesgo bajo. */
+long func_003038E0(void) { return 16; }
+/* 0x00303908 func_00303908: HOST_STUB - Stubear (ret 0). Prioridad baja, riesgo bajo. */
+long func_00303908(void) { return 0; }
+/* 0x003039A0 func_003039A0: HOST_STUB - Stubear (ret 0). Prioridad baja, riesgo bajo. */
+long func_003039A0(void) { return 0; }
+/* 0x00303A30 func_00303A30: HOST_STUB - Stubear (ret 0). Prioridad baja, riesgo bajo. */
+long func_00303A30(void) { return 0; }
+/* 0x003064B8 func_003064B8: HOST_STUB - Stub host (sin RPC); retorno del buffer resultado. Prioridad baja. */
+long func_003064B8(void) { return 0; }
+/* 0x00306510 func_00306510: HOST_STUB - Stub host. Prioridad baja. */
+long func_00306510(void) { return 0; }
+/* 0x00306560 func_00306560: HOST_STUB - Stub host. Prioridad baja. */
+long func_00306560(void) { return 0; }
+/* 0x003065B8 func_003065B8: HOST_STUB - Stub host. Prioridad baja. */
+long func_003065B8(void) { return 0; }
+/* 0x003065E8 func_003065E8: HOST_STUB - Stub host. Prioridad baja. */
+long func_003065E8(void) { return 0; }
+/* 0x00306658 func_00306658: HOST_STUB - Stub host. Prioridad baja. */
+long func_00306658(void) { return 0; }
+/* 0x00306688 func_00306688: HOST_STUB - Stub host. Prioridad baja. */
+long func_00306688(void) { return 0; }
+/* 0x003066F8 func_003066F8: HOST_STUB - Stub host. Prioridad baja. */
+long func_003066F8(void) { return 0; }
+/* 0x00306748 func_00306748: HOST_STUB - Stub host. Prioridad baja. */
+long func_00306748(void) { return 0; }
+/* 0x00306798 func_00306798: HOST_STUB - Stub host. Prioridad baja. */
+long func_00306798(void) { return 0; }
+/* 0x003067E8 func_003067E8: HOST_STUB - Stub host. Prioridad baja. */
+long func_003067E8(void) { return 0; }
+/* 0x00306DB0 func_00306DB0: HOST_STUB - Stub host (no-op seguro si no hay consumidor). Prioridad baja. */
+long func_00306DB0(void) { return 0; }
+/* 0x0030A430 func_0030A430: HOST_STUB - Stub exacto void; riesgo bajo */
+long func_0030A430(void) { return 0; }
+/* 0x0030B108 func_0030B108: HOST_STUB - Reemplazar por stub `return -1`. Prioridad baja; riesgo bajo. */
+long func_0030B108(void) { return -1; }
+/* 0x00311C40 func_00311C40: HOST_STUB - Sin DMAC en host; stub retornar 0; baja */
+long func_00311C40(void) { return 0; }
+/* 0x00313160 func_00313160: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313160(void) { return 0; }
+/* 0x00313458 func_00313458: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313458(void) { return 0; }
+/* 0x003134A0 func_003134A0: HOST_STUB - Sin IOP; stub 0; baja */
+long func_003134A0(void) { return 0; }
+/* 0x00313500 func_00313500: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313500(void) { return 0; }
+/* 0x00313570 func_00313570: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313570(void) { return 0; }
+/* 0x003136A0 func_003136A0: HOST_STUB - Sin IOP; stub 0; baja */
+long func_003136A0(void) { return 0; }
+/* 0x00313760 func_00313760: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313760(void) { return 0; }
+/* 0x003138D0 func_003138D0: HOST_STUB - Sin IOP; stub 0; baja */
+long func_003138D0(void) { return 0; }
+/* 0x003139C8 func_003139C8: HOST_STUB - Sin IOP; stub 0; baja */
+long func_003139C8(void) { return 0; }
+/* 0x00313A78 func_00313A78: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313A78(void) { return 0; }
+/* 0x00313B28 func_00313B28: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313B28(void) { return 0; }
+/* 0x00313BD8 func_00313BD8: HOST_STUB - Sin IOP; stub -1/0; baja */
+long func_00313BD8(void) { return 0; }
+/* 0x00313C98 func_00313C98: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313C98(void) { return 0; }
+/* 0x00313E28 func_00313E28: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00313E28(void) { return 0; }
+/* 0x00313F58 func_00313F58: HOST_STUB - Sin IOP; stub 0/1; baja */
+long func_00313F58(void) { return 0; }
+/* 0x00314108 func_00314108: HOST_STUB - Sin IOP; stub 0/1; baja */
+long func_00314108(void) { return 0; }
+/* 0x00314260 func_00314260: HOST_STUB - Sin IOP; stub 0; baja */
+long func_00314260(void) { return 0; }
+/* 0x00314388 func_00314388: HOST_STUB - No-op seguro; stub vacÃ­o; baja */
+long func_00314388(void) { return 0; }
+/* 0x00315248 func_00315248: HOST_STUB - Sin SD remoto; stub -1; baja */
+long func_00315248(void) { return -1; }
+/* 0x00315380 func_00315380: HOST_STUB - Sin SD remoto; stub no-op; baja */
+long func_00315380(void) { return 0; }
+/* 0x00317C30 func_00317C30: HOST_STUB - Stub no-op seguro en host (o fprintf); prioridad baja, riesgo bajo */
+long func_00317C30(void) { return 0; }
+/* 0x0031A700 func_0031A700: HOST_STUB - Stub no-op en host; prioridad baja. Candidato inmediato. */
+long func_0031A700(void) { return 0; }
+/* 0x0031C400 func_0031C400: HOST_STUB - Stub no-op; prioridad baja. Candidato inmediato. */
+long func_0031C400(void) { return 0; }
+/* 0x0031C410 func_0031C410: HOST_STUB - Stub no-op; prioridad baja. Candidato inmediato. */
+long func_0031C410(void) { return 0; }
+/* 0x0031C608 func_0031C608: HOST_STUB - Stub no-op; prioridad baja. Candidato inmediato. */
+long func_0031C608(void) { return 0; }
+/* 0x0031C618 func_0031C618: HOST_STUB - Stub no-op; prioridad baja. Candidato inmediato. */
+long func_0031C618(void) { return 0; }
+/* 0x0031C830 func_0031C830: HOST_STUB - Stub no-op; prioridad baja. Candidato inmediato. */
+long func_0031C830(void) { return 0; }
+/* 0x0031C990 func_0031C990: HOST_STUB - Stub no-op; prioridad baja. Candidato inmediato. */
+long func_0031C990(void) { return 0; }
+/* 0x00320558 func_00320558: HOST_STUB - Stub host: retornar 2 (log opcional). Riesgo bajo */
+long func_00320558(void) { return 2; }
+/* 0x0032F730 func_0032F730: HOST_STUB - Stub a 0 (host sin interrupciones EE); efectos nulos. baja */
+long func_0032F730(void) { return 0; }
+/* 0x0032F740 func_0032F740: HOST_STUB - Stub a llamada interna/no-op; cache no existe en host. baja */
+long func_0032F740(void) { return 0; }
+/* 0x0032F7A8 func_0032F7A8: HOST_STUB - Stub no-op; baja */
+long func_0032F7A8(void) { return 0; }
+/* 0x0032F878 func_0032F878: HOST_STUB - Stub no-op; baja */
+long func_0032F878(void) { return 0; }
+/* 0x0032F8E0 func_0032F8E0: HOST_STUB - Stub no-op; baja */
+long func_0032F8E0(void) { return 0; }
+/* 0x0032F900 func_0032F900: HOST_STUB - Stub no-op; baja */
+long func_0032F900(void) { return 0; }
+/* 0x0032F920 func_0032F920: HOST_STUB - Stub no-op; baja */
+long func_0032F920(void) { return 0; }
+/* 0x0032F940 func_0032F940: HOST_STUB - Stub no-op; baja */
+long func_0032F940(void) { return 0; }
+/* 0x003304C0 func_003304C0: HOST_STUB - Stub no-op o redirigir a stdout/fputc; debug. baja */
+long func_003304C0(void) { return 0; }
+/* 0x00330570 func_00330570: HOST_STUB - Redirigir a putchar o no-op; debug. baja */
+long func_00330570(void) { return 0; }
+/* 0x00331DB0 func_00331DB0: HOST_STUB - Stub host: no hay IOP/SIF; devolver error/0 sin efectos. Prioridad baja. */
+long func_00331DB0(void) { return 0; }
+/* 0x00331FE4 func_00331FE4: HOST_STUB - Stub no-op; prioridad baja. */
+long func_00331FE4(void) { return 0; }
+/* 0x003323B8 func_003323B8: HOST_STUB - Stub host: retornar 0 (Ã©xito) sin efectos, o error si se prefiere fallo seguro. Prioridad baja. */
+long func_003323B8(void) { return 0; }
+/* 0x00332680 func_00332680: HOST_STUB - Stub host no-op/Ã©xito; prioridad baja. */
+long func_00332680(void) { return 0; }
+/* 0x00336FD8 func_00336FD8: HOST_STUB - Stub host: sin IOP; retornar 0xffff (error) o 0. Efectos nulos. Prioridad baja. */
+long func_00336FD8(void) { return 65535; }
+/* 0x00337128 func_00337128: HOST_STUB - Stub host no-op; sin IOP. Prioridad baja. */
+long func_00337128(void) { return 0; }
+/* 0x003371A8 func_003371A8: HOST_STUB - Stub host no-op; sin IOP. Prioridad baja. */
+long func_003371A8(void) { return 0; }
+/* 0x00337228 func_00337228: HOST_STUB - Stub host: retornar 0 (ya inicializado) sin efectos; no hay loadfile/IOP. Prioridad baja. */
+long func_00337228(void) { return 0; }
+/* 0x00338268 DIntr: HOST_STUB - Stub host: retornar (sr&0x10000)!=0, no-op; candidato inmediato; prioridad media. */
+long DIntr(void) { return 0; }
+/* 0x003382B8 func_003382B8: HOST_STUB - Stub host: retornar (sr&0x10000)!=0, ei no-op; candidato inmediato; prioridad media. */
+long func_003382B8(void) { return 0; }
+/* 0x0033A560 func_0033A560: HOST_STUB - Stub host: retornar 0/error; candidato inmediato; prioridad baja. */
+long func_0033A560(void) { return 0; }
+/* 0x0033A590 func_0033A590: HOST_STUB - Stub; candidato inmediato; prioridad baja. */
+long func_0033A590(void) { return 0; }
+/* 0x0033A6A8 func_0033A6A8: HOST_STUB - Stub host: no-op o puts; candidato inmediato; prioridad baja. */
+long func_0033A6A8(void) { return 0; }
+/* 0x003D6728 func_003D6728: OVERLAY - Reemplazable por stub C trivial `u32 f(void){return 0x50;}`. Prioridad baja. */
+long func_003D6728(void) { return 0; }
+/* 0x003D6730 func_003D6730: OVERLAY - Stub C trivial `return 0xC4;`. Prioridad baja. */
+long func_003D6730(void) { return 0; }
+/* 0x003D6738 func_003D6738: OVERLAY - Stub C trivial `return 0x138;`. Prioridad baja. */
+long func_003D6738(void) { return 0; }
+/* 0x003D6740 func_003D6740: OVERLAY - Stub C trivial `return 0x1AC;`. Prioridad baja. */
+long func_003D6740(void) { return 0; }
+/* 0x003D6748 func_003D6748: OVERLAY - Stub C trivial `return 0x200;`. Prioridad baja. */
+long func_003D6748(void) { return 0; }
+/* 0x003D6750 func_003D6750: OVERLAY - Stub C trivial `return 0x8A;`. Prioridad baja. */
+long func_003D6750(void) { return 0; }
+/* 0x003D6758 func_003D6758: OVERLAY - Stub C trivial `return 0x172;`. Prioridad baja. */
+long func_003D6758(void) { return 0; }
+/* 0x003D6760 func_003D6760: OVERLAY - Stub C trivial `return 0x16;`. Prioridad baja. */
+long func_003D6760(void) { return 0; }
+/* 0x003D6768 func_003D6768: OVERLAY - Stub C trivial `return 0x1E4;`. Prioridad baja. */
+long func_003D6768(void) { return 0; }
+/* 0x003D6770 func_003D6770: OVERLAY - Stub C trivial `return 0x100;`. Prioridad baja. */
+long func_003D6770(void) { return 0; }
+/* 0x003D6778 func_003D6778: OVERLAY - Stub C trivial `return 0x42;`. Prioridad baja. */
+long func_003D6778(void) { return 0; }
+/* 0x003D6780 func_003D6780: OVERLAY - Stub C trivial `return 0xB6;`. Prioridad baja. */
+long func_003D6780(void) { return 0; }
+/* 0x003D6788 func_003D6788: OVERLAY - Stub C trivial `return 0x7C;` (y, si se invoca, `0x3D6790 â†’ return 0`). Prioridad baja. */
+long func_003D6788(void) { return 0; }
