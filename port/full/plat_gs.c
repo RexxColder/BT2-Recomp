@@ -105,14 +105,14 @@ static unsigned long long vblank_period(void) {
     return Port_EnPelea() ? sPerFight : sPerMenu;
 }
 static void vblank_wait(void) {
-    static unsigned long long next;
+    static unsigned long long next, sLastPer;
     unsigned long long per = vblank_period();
     unsigned long long t = now_ns();
-    /* Un vblank por llamada sobre una grilla libre: si el cuadro se pasó, se pierden los flancos que ya
-       pasaron (como en la PS2, que no recupera tiempo) en vez de correr cuadros de más para "recuperar" el
-       atraso. Antes, cuando el cuadro tardaba más de un período no dormía y acumulaba deuda, y después corría
-       en ráfaga (medido: ventanas de 130-222 cuadros/s); eso daba 56.8 Hz sostenidos en pelea y tirones. */
-    if (next == 0) next = t;
+    /* Grilla libre: un vblank por llamada. Si el periodo cambio (menu<->pelea o ajuste de F1) o el cuadro se
+       atraso mas de un periodo, se descarta la grilla vieja para no correr en rafaga al recuperarse (eso hacia
+       que la pelea se disparara a ~60 fps reales en momentos puntuales). */
+    if (next == 0 || per != sLastPer || t > next + per) next = t;
+    sLastPer = per;
     do { next += per; } while (next <= t);
     {
         struct timespec ts = {0, (long)(next - t)};
