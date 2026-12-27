@@ -11,7 +11,7 @@ Port nativo a PC de *Dragon Ball Z: Budokai Tenkaichi 2* (PS2), **por recompilac
 > **No es un decompilado completo todavía.** La base es [PS2Recomp](https://github.com/ran-j/PS2Recomp)
 > (recompilación estática de MIPS a C++) más C nativo portado a mano. El **decomp matching byte a byte está en
 > proceso y va a tardar**: hoy el C del juego es *equivalente* (hace lo mismo que el original), no idéntico.
-> Todavía salen de PS2Recomp unas **269 funciones** de relleno (biblioteca/SDK y partes del juego), que se van reemplazando de a
+> Todavía salen de PS2Recomp unas **267 funciones** de relleno (biblioteca/SDK y partes del juego), que se van reemplazando de a
 > poco.
 >
 > **Esto es un WIP y los bugs son esperados.** Andan los menús, Dueling, Ultimate Battle, Dragon Adventure, las
@@ -295,7 +295,7 @@ El detalle de bugs/features vive en el árbol de trabajo (no versionado). Resume
   Windows real.
 - **Pendiente de confirmar:** el ultimate de Roshi (B27), el UB de la 2.ª pelea (B19) y algunos arreglos que ya
   están en el C.
-- **En proceso:** el decomp matching byte a byte y el reemplazo de las ~269 funciones de relleno de PS2Recomp
+- **En proceso:** el decomp matching byte a byte y el reemplazo de las ~267 funciones de relleno de PS2Recomp
   por C propio/`plat_*` (más el instalador).
 - **Bugs esperados por ser WIP.** Si encontrás uno, sirve mucho un log del lanzador de pruebas (`logs/vivo/`) y
   un volcado con F9.
