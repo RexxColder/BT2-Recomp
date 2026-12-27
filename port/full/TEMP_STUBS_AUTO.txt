@@ -1,6 +1,6 @@
 # generado por port/tools/link_full.py: funciones del JUEGO (no SDK) sin C que el enlace cubre con un stub que
 # devuelve 0 (full_stub_game en port/full/mem.c; BT2_STUB_STRICT=1 las convierte en error). Motivo comun: aun sin C
-# (batch 10 / overlay DBZP.BIN). Desaparecen solas cuando exista el C. 118 funciones; 79 de ellas se referencian.
+# (batch 10 / overlay DBZP.BIN). Desaparecen solas cuando exista el C. 85 funciones; 53 de ellas se referencian.
 00100258 func_00100258
 00300898 func_00300898
 003009D8 func_003009D8  (solo en la tabla de punteros)
@@ -31,58 +31,28 @@
 00303308 func_00303308
 00303368 func_00303368  (solo en la tabla de punteros)
 00303528 func_00303528
-00303C78 BtlPause_Term
-00303D90 func_00303D90
-00303E88 func_00303E88
-00303F48 func_00303F48
-00304080 func_00304080
 00304190 func_00304190
 003042C0 func_003042C0
 003043B0 func_003043B0
 00304518 func_00304518
-00304690 func_00304690
-003047B8 func_003047B8
-003048D0 func_003048D0
-00304A60 func_00304A60
-00304B30 func_00304B30
-00304BB0 func_00304BB0  (solo en la tabla de punteros)
 00304C60 func_00304C60
 00304E50 func_00304E50
 00305020 func_00305020
 00305268 func_00305268
-00305440 func_00305440
 00305568 func_00305568
-00305680 func_00305680
-00305740 func_00305740
-00305878 func_00305878
-00305998 func_00305998
 00305AB0 func_00305AB0
 00305C50 func_00305C50
 00305DC8 func_00305DC8
 003063E8 func_003063E8
-00306850 func_00306850  (solo en la tabla de punteros)
 003068E0 func_003068E0  (solo en la tabla de punteros)
 00306980 func_00306980  (solo en la tabla de punteros)
 00306AA8 func_00306AA8  (solo en la tabla de punteros)
 00306CB8 func_00306CB8  (solo en la tabla de punteros)
-00306E08 BtlEvent_SetWaitOff
 00306E68 func_00306E68
 00307028 func_00307028
-003070D0 func_003070D0
 003072C8 func_003072C8  (solo en la tabla de punteros)
-00307578 func_00307578
-00307590 func_00307590
-00307600 func_00307600  (solo en la tabla de punteros)
-00307700 func_00307700
-00307758 func_00307758
-00307798 func_00307798
-00307808 func_00307808
-003078D0 func_003078D0  (solo en la tabla de punteros)
 00307A28 func_00307A28  (solo en la tabla de punteros)
-00307AF8 func_00307AF8
-00307B38 func_00307B38
 00307B90 func_00307B90
-00307CD8 func_00307CD8  (solo en la tabla de punteros)
 00307D78 func_00307D78  (solo en la tabla de punteros)
 00307F00 func_00307F00
 003080A8 func_003080A8
@@ -105,10 +75,8 @@
 0030A770 func_0030A770
 0030A9E8 func_0030A9E8  (solo en la tabla de punteros)
 0030AD58 func_0030AD58  (solo en la tabla de punteros)
-0030AE18 func_0030AE18  (solo en la tabla de punteros)
 0030AE98 func_0030AE98  (solo en la tabla de punteros)
 0030AFC0 func_0030AFC0  (solo en la tabla de punteros)
-0030B0D0 func_0030B0D0  (solo en la tabla de punteros)
 0030B280 func_0030B280
 0030B3D8 func_0030B3D8  (solo en la tabla de punteros)
 0030B478 func_0030B478  (solo en la tabla de punteros)
@@ -118,4 +86,3 @@
 0030BA20 func_0030BA20  (solo en la tabla de punteros)
 0030BBB0 func_0030BBB0
 0030BDC0 func_0030BDC0  (solo en la tabla de punteros)
-0030C0E8 func_0030C0E8

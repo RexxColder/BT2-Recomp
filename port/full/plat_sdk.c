@@ -1656,6 +1656,20 @@ s32 func_0030BE10(u32 ptr, s32 code) {
     return 0;
 }
 
+/* 0x0030B0D0 func_0030B0D0: init de rutas/estado; inlined callees 0x2FF868(0)/0x2FF8F8(0); retorna 0x367C38. */
+u32 func_0030B0D0(void) {
+    /* func_002FF868(0): D_00356EB0[0] = 0 */
+    *(u8 *)(uintptr_t)0x00356EB0u = 0;
+    /* func_002FF8F8(0): copia 6 bytes D_0037E820 -> D_00356FB8 */
+    {
+        int k;
+        for (k = 0; k < 6; k++) {
+            *(u8 *)(uintptr_t)(0x00356FB8u + (u32)k) = *(u8 *)(uintptr_t)(0x0037E820u + (u32)k);
+        }
+    }
+    return 0x00367C38u;
+}
+
 u32 func_0030BFB8(u32 code) {
     u32 cb = *(u32 *)(uintptr_t)0x00378074u;
     if (cb) {
@@ -1685,6 +1699,42 @@ u32 func_0030C268(u32 desc) {
     *(u32 *)(uintptr_t)(desc + 20) = 0;
     *(u32 *)(uintptr_t)(desc + 24) = 64;
     return 64;
+}
+
+/* 0x0030C0E8 func_0030C0E8: valida alineacion/tamano, reserva e inicializa descriptor de buffer (44 B) y verifica rango; reporta errores. */
+u32 func_0030C0E8(u32 buf, u32 size) {
+    if (memcmp((void *)(uintptr_t)0x00378040u, (void *)(uintptr_t)0x00378040u, 360) != 0) {
+        return func_0030BFB8(0x00380658u);
+    }
+    if (!buf) {
+        return func_0030BFB8(0x00380658u);
+    }
+    if (size < 1024u) {
+        return func_0030BFB8(0x00380680u);
+    }
+    u32 s2 = buf;
+    u32 v0 = s2 & 3u;
+    u32 s0;
+    if (v0 == 0) s0 = s2;
+    else s0 = (s2 - v0) + 4u;
+    u32 s1 = s0;
+    memset((void *)(uintptr_t)s1, 0, 44);
+    s0 = s1 + 44u;
+    v0 = s0 & 3u;
+    if (v0 != 0) s0 = (s0 - v0) + 4u;
+    *(u32 *)(uintptr_t)(s1 + 0) = s2;
+    *(u32 *)(uintptr_t)(s1 + 4) = size;
+    v0 = s0 & 3u;
+    if (v0 != 0) s0 = (s0 - v0) + 4u;
+    *(u32 *)(uintptr_t)(s1 + 8) = s0;
+    *(u32 *)(uintptr_t)(s1 + 12) = s0 + 0x180u;
+    func_0030C268(s1);
+    u32 sum = s2 + size;
+    u32 limit = s0 + 0x180u;
+    if (sum < limit) {
+        return s1;
+    }
+    return func_0030BFB8(0x003806A8u);
 }
 
 void func_0030C308(u32 desc, s32 input, u32 unused, u32 a3ptr) {
@@ -2417,9 +2467,8 @@ unsigned long long __umoddi3(unsigned long long a, unsigned long long b) { retur
 /* 0x00321AF0 __floatdisf */
 float __floatdisf(long long a) { return (float)a; }
 
-/* 0x00321BD8 __fixunssfdi */
-unsigned long long __fixunssfdi(unsigned int bits) {
-    float f; memcpy(&f, &bits, 4);
+/* 0x00321BD8 __fixunssfdi: toma float (no bits enteros) para coincidir con la ABI de llamada. */
+unsigned long long __fixunssfdi(float f) {
     if (!(f > 0.0f)) return 0;
     return (unsigned long long)f;
 }
@@ -3395,4 +3444,1103 @@ int func_003258C8(const char *str, const char *fmt, ...) {
     r = vsscanf(str, fmt, ap);
     va_end(ap);
     return r;
+}
+
+
+/* ---- port manual (2026-12-26): funciones seguras de fallback revisadas ---- */
+/* 0x00339DB8 func_00339DB8: entero sin signo de 64 bits -> float, luego 147456000.0f / ese float. */
+float func_00339DB8(unsigned long long a0) {
+    float f;
+    if ((long long)a0 >= 0) {
+        f = __floatdisf((long long)a0);
+    } else {
+        unsigned long long x = (a0 >> 1) | (a0 & 1ULL);
+        f = __floatdisf((long long)x);
+        f = f + f;
+    }
+    float c;
+    unsigned uc = 0x4d0ca000u;
+    memcpy(&c, &uc, 4);
+    if (f == 0.0f) return __builtin_inff();
+    return c / f;
+}
+
+/* 0x00339E10 func_00339E10: 147456000.0f / f12, convertido a unsigned long long. */
+unsigned long long func_00339E10(float a0) {
+    float c;
+    unsigned uc = 0x4d0ca000u;
+    memcpy(&c, &uc, 4);
+    float f;
+    if (a0 == 0.0f) f = __builtin_inff();
+    else f = c / a0;
+    return __fixunssfdi(f);
+}
+
+
+/* ---- port manual (2026-12-26): 0x00303C78 BtlPause_Term (init de pool de 32 slots de 1152 bytes) ----
+   Solo memset + contador; sin IOP/DMA/vtables, seguro de portar. */
+long func_00303C78(void) {
+    u32 *counter = (u32 *)(uintptr_t)0x3605e0u;
+    if (*counter == 0u) memset((void *)(uintptr_t)0x3605e8u, 0, 0x480);
+    (*counter)++;
+    return (long)*counter;
+}
+/* ---- port manual (2026-12-26): funciones seguras del lote 02 (pool de slots) ---- */
+extern u32 func_003045F8(void);
+
+/* 0x00303D90: alloc de slot libre en pool 0x3605e8 (32 slots x 36 bytes). */
+long func_00303D90(u32 a0, u32 a1) {
+    u32 *pool = (u32 *)(uintptr_t)0x3605e8u;
+    u32 i;
+    for (i = 0; i < 32; i++) if (pool[i * 9] == 0) break;
+    if (i == 32) return 0;
+    u32 *slot = pool + i * 9;
+    slot[0] = 0x3605b0u;
+    slot[1] = 1;
+    slot[2] = 0x37f560u;
+    slot[3] = a1;
+    slot[4] = 0;
+    slot[5] = a0;
+    slot[6] = a1;
+    slot[7] = 0x303be0u;
+    slot[8] = (u32)(uintptr_t)slot;
+    slot[4] = 0;
+    slot[3] = slot[6];
+    return (long)(uintptr_t)slot;
+}
+
+/* 0x00303E88: libera slot del pool 0x3605e8 (memset 0). */
+long func_00303E88(u32 a0) {
+    u32 *slot = (u32 *)(uintptr_t)a0;
+    if (!slot || slot[1] == 0) return 0;
+    memset(slot, 0, 36);
+    return (long)(uintptr_t)slot;
+}
+
+/* 0x00303F48: validacion/term de slot; devuelve field8 si activo. */
+long func_00303F48(u32 a0) {
+    u32 *slot = (u32 *)(uintptr_t)a0;
+    if (!slot || slot[1] == 0) return 0;
+    return (long)slot[2];
+}
+
+/* 0x00304080: configura campos 12/16 del slot. */
+long func_00304080(u32 a0, u32 a1) {
+    (void)a1;
+    u32 *slot = (u32 *)(uintptr_t)a0;
+    if (!slot || slot[1] == 0) return 0;
+    slot[4] = 0;
+    slot[3] = slot[6];
+    return (long)slot[6];
+}
+
+/* 0x00304690: init de pool de 256 slots de 64 bytes (0x360ac8/0x360ad0). */
+long func_00304690(void) {
+    u32 *counter = (u32 *)(uintptr_t)0x360ac8u;
+    if (*counter == 0u) memset((void *)(uintptr_t)0x360ad0u, 0, 0x4000);
+    (*counter)++;
+    return (long)*counter;
+}
+
+/* 0x003047B8: alloc de slot en pool 0x360ad0 (256 slots). */
+long func_003047B8(u32 a0, u32 a1, u32 a2) {
+    u32 *pool = (u32 *)(uintptr_t)0x360ad0u;
+    u32 i;
+    for (i = 0; i < 256; i++) if (pool[i * 16] == 0) break;
+    if (i == 256) return 0;
+    u32 *slot = pool + i * 16;
+    slot[0] = 0x360a98u;
+    slot[1] = 1;
+    slot[2] = 0x37f6c0u;
+    slot[7] = a0;
+    slot[8] = a1;
+    slot[9] = a2;
+    slot[14] = 0x3045f8u;
+    slot[15] = (u32)(uintptr_t)slot;
+    if (slot[1]) {
+        slot[13] = 0;
+        slot[4] = slot[8];
+        slot[3] = 0;
+        slot[5] = 0;
+        slot[6] = 0;
+        slot[10] = 0;
+        slot[11] = 0;
+        slot[12] = 0;
+    }
+    return (long)(uintptr_t)slot;
+}
+
+/* 0x003048D0: alloc con alineacion (a1>=68) y setup de vtable. */
+long func_003048D0(u32 a0, u32 a1) {
+    u32 *buf = (u32 *)(uintptr_t)a0;
+    if (!a0 || a1 < 68) return 0;
+    memset(buf, 0, a1);
+    u32 *slot = (u32 *)(uintptr_t)((a0 + 3u) & ~3u);
+    slot[0] = 0x360a98u;
+    slot[1] = 1;
+    slot[2] = 0x37f6c0u;
+    slot[14] = 0x3045f8u;
+    slot[15] = (u32)(uintptr_t)slot;
+    if (slot[1]) {
+        slot[13] = 0;
+        slot[4] = slot[8];
+        slot[3] = 0;
+        slot[5] = 0;
+        slot[6] = 0;
+        slot[10] = 0;
+        slot[11] = 0;
+        slot[12] = 0;
+    }
+    return (long)(uintptr_t)slot;
+}
+
+/* 0x00304A60: libera slot del pool 0x360ad0. */
+long func_00304A60(u32 a0) {
+    u32 *slot = (u32 *)(uintptr_t)a0;
+    if (!slot || slot[1] == 0) return 0;
+    memset(slot, 0, 64);
+    return (long)(uintptr_t)slot;
+}
+
+/* 0x00304B30: reset de slot. */
+long func_00304B30(u32 a0) {
+    u32 *slot = (u32 *)(uintptr_t)a0;
+    if (!slot || slot[1] == 0) return 0;
+    slot[13] = 0;
+    slot[4] = slot[8];
+    slot[3] = 0;
+    slot[5] = 0;
+    slot[6] = 0;
+    slot[10] = 0;
+    slot[11] = 0;
+    slot[12] = 0;
+    return (long)slot[8];
+}
+
+/* 0x00304BB0: dispatch de callback del slot segun modo. */
+long func_00304BB0(u32 a0, u32 a1) {
+    u32 *slot = (u32 *)(uintptr_t)a0;
+    if (a1 == 1) return (long)slot[3];
+    if (a1 != 0) {
+        if (slot[14]) func_003045F8();
+        return 0;
+    }
+    return (long)slot[4];
+}
+
+/* ---- Bloque KEEP_FALLBACK revisado: portados a C nativo (host-mapeables / simples) ---- */
+extern void func_002FCFE8(void);
+
+/* 0x00305440: init del segundo pool (0x364b00). */
+long func_00305440(void) {
+    u32 *counter = (u32 *)0x00364B00u;
+    if (*counter == 0u) {
+        memset((void *)0x00364B08u, 0, 0xC00);
+    }
+    (*counter)++;
+    return (long)*counter;
+}
+
+/* 0x00305680: libera slot del pool 0x364b08 (memset a 0). */
+long func_00305680(u32 a0) {
+    if (!a0) {
+        func_003053C8(0x0037F888u, 0x0037F898u);
+        return 0;
+    }
+    if (*(signed char *)(a0 + 4) == 0) {
+        func_003053C8(0x0037F8B8u, 0x0037F8C8u);
+        return 0;
+    }
+    memset((void *)(uintptr_t)a0, 0, 48);
+    return (long)a0;
+}
+
+/* 0x00305740: getter/validacion de slot del pool 0x364b08. */
+long func_00305740(u32 a0) {
+    if (!a0) {
+        func_003053C8(0x0037F8E8u, 0x0037F898u);
+        return 0;
+    }
+    if (*(signed char *)(a0 + 4) == 0) {
+        func_003053C8(0x0037F8F8u, 0x0037F8C8u);
+        return 0;
+    }
+    return (long)*(u32 *)(a0 + 8);
+}
+
+/* 0x00305878: reset de slot del pool 0x364b08 (limpia lista enlazada). */
+long func_00305878(u32 a0) {
+    if (!a0) {
+        func_003053C8(0x0037F928u, 0x0037F898u);
+        return 0;
+    }
+    if (*(signed char *)(a0 + 4) == 0) {
+        func_003053C8(0x0037F938u, 0x0037F8C8u);
+        return 0;
+    }
+    u32 count = *(u32 *)(a0 + 16);
+    u32 base = *(u32 *)(a0 + 12);
+    u32 done = 0;
+    s32 limit = (s32)count - 1;
+    if (limit > 0) {
+        *(u32 *)(a0 + 20) = base;
+        u32 node = base;
+        while (done < (u32)limit) {
+            *(u32 *)(node + 12) = 0u;
+            done++;
+            u32 nxt = node + 16;
+            *(u32 *)(node + 8) = 0u;
+            limit = (s32)*(u32 *)(a0 + 16) - 1;
+            *(u32 *)(node + 0) = nxt;
+            node = nxt;
+        }
+    }
+    u32 last = done * 16u + base;
+    *(u32 *)(last + 12) = 0u;
+    *(u32 *)(last + 0) = 0u;
+    *(u32 *)(last + 8) = 0u;
+    u32 p = a0 + 36;
+    for (int i = 0; i < 4; i++) {
+        *(u32 *)p = 0u;
+        p -= 4;
+    }
+    return 0;
+}
+
+/* 0x00305998: consulta de slot. */
+long func_00305998(u32 a0, u32 a1) {
+    if (!a0) {
+        func_003053C8(0x0037F948u, 0x0037F898u);
+        return 0;
+    }
+    if (*(signed char *)(a0 + 4) == 0) {
+        func_003053C8(0x0037F958u, 0x0037F8C8u);
+        return 0;
+    }
+    if (a1 >= 4u) {
+        u32 fp = *(u32 *)(a0 + 40);
+        if (fp) {
+            u32 arg = *(u32 *)(a0 + 44);
+            ((void (*)(u32, u32))fp)(arg, 0xFFFFFFFDu);
+        }
+        return 0;
+    }
+    u32 slot = *(u32 *)(a0 + 24 + a1 * 4u);
+    if (!slot) return 0;
+    u32 sum = 0;
+    do {
+        sum += *(u32 *)(slot + 12);
+        slot = *(u32 *)slot;
+    } while (slot);
+    return (long)sum;
+}
+
+/* 0x00306850: inicializa contador si es 0 y lo incrementa. */
+long func_00306850(void) {
+    u32 *counter = (u32 *)0x003658E4u;
+    if (*counter == 0u) {
+        func_002FCFE8();
+    }
+    u32 v = *counter + 1u;
+    *counter = v;
+    return (long)v;
+}
+
+/* ---- Bloque portado: funciones KEEP_FALLBACK simples/host-mapeables (batch 03) ---- */
+extern long func_00306E68(u32 a0);
+
+long func_00306E08(u32 a0) {
+    u32 cb = *(u32 *)0x003A0360u;
+    if (cb) {
+        u32 arg = *(u32 *)0x003A0364u;
+        ((long (*)(u32))cb)(arg);
+    }
+    if (*(u32 *)0x00366460u == 0u) {
+        *(u32 *)0x00366464u = a0;
+    }
+    (*(u32 *)0x00366460u)++;
+    return 0;
+}
+
+long func_003070D0(u32 a0) {
+    if (a0 != 0u) {
+        strncpy((char *)0x003664A8u, (const char *)(uintptr_t)a0, 127);
+    }
+    u32 cb = *(u32 *)0x003A0370u;
+    if (cb) {
+        u32 arg = *(u32 *)0x003A0374u;
+        return ((long (*)(u32))cb)(arg);
+    }
+    return 0;
+}
+
+extern long func_00307590(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4);
+long func_00307578(u32 a0, u32 a1, u32 a2, u32 a3) {
+    return func_00307590(a0, a1, a2, a3, 0u);
+}
+
+extern long func_00307600(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4);
+long func_00307590(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4) {
+    func_00306E08(1u);
+    func_00307600(a0, a1, a2, a3, a4);
+    return func_00306E68(1u);
+}
+
+long func_00307600(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4) {
+    if (a1 >= 6u) {
+        return func_003070D0(0x0037FC30u);
+    }
+    if (a0 >= 8u) {
+        return func_003070D0(0x0037FC58u);
+    }
+    u32 *s0 = (u32 *)(0x003A00E0u + a0 * 72u + a1 * 12u);
+    if (*s0 != 0u) {
+        func_003070D0(0x0037FC80u);
+    }
+    s0[0] = a2;
+    s0[1] = a3;
+    if (a4 != 0u) s0[2] = a4;
+    else s0[2] = 0x0037FBB0u;
+    return 0;
+}
+
+long func_00307700(u32 a0, u32 a1, u32 a2) {
+    func_00306E08(1u);
+    u32 *t = (u32 *)(0x003A0320u + a0 * 8u);
+    t[0] = a1;
+    t[1] = a2;
+    return func_00306E68(1u);
+}
+
+long func_00307758(u32 a0) {
+    u32 *t = (u32 *)(0x003A0320u + a0 * 8u);
+    u32 cb = t[0];
+    if (cb) {
+        u32 arg = t[1];
+        return ((long (*)(u32))cb)(arg);
+    }
+    return 0;
+}
+
+long func_00307798(u32 a0, u32 a1) {
+    func_00306E08(1u);
+    u32 *v = (u32 *)0x003A0370u;
+    v[1] = a1;
+    v[0] = a0;
+    return func_00306E68(1u);
+}
+
+long func_00307808(u32 a0) {
+    u32 *table = (u32 *)(0x003A00E0u + a0 * 72u);
+    u32 *flag = (u32 *)(0x00366488u + a0 * 4u);
+    u32 *counter = (u32 *)(0x00366468u + a0 * 4u);
+    u32 acc = 0u;
+    for (int i = 0; i < 6; i++) {
+        u32 cb = table[i * 3];
+        u32 arg = table[i * 3 + 1];
+        if (cb) {
+            flag[0] = 1u;
+            acc |= (u32)((long (*)(u32))cb)(arg);
+            flag[0] = 0u;
+        }
+    }
+    (*counter)++;
+    return (long)acc;
+}
+/* ---- portados desde KEEP_FALLBACK (simples/validaciones/contadores) ---- */
+extern void func_00307A50(void);
+
+long func_003078D0(u32 a0, u32 a1) {
+    if (a1 >= 6u) {
+        return func_003070D0(0x0038FCB8u);
+    }
+    if (a0 >= 8u) {
+        return func_003070D0(0x0038FCE0u);
+    }
+    u32 *entry = (u32 *)(0x003A00E0u + a0 * 72u + a1 * 12u);
+    u32 cb = entry[0];
+    if (cb == 0u) return 0;
+    u32 arg = entry[1];
+    return ((long (*)(u32))cb)(arg);
+}
+
+long func_00307AF8(void) {
+    u32 *p = (u32 *)0x0036645Cu;
+    if (*p == 0u) func_00307A50();
+    (*p)++;
+    return (long)*p;
+}
+
+long func_00307B38(void) {
+    u32 *p = (u32 *)0x0036645Cu;
+    u32 v = *p - 1u;
+    *p = v;
+    if (v != 0u) return (long)(uintptr_t)p;
+    func_00307A50();
+    return (long)(uintptr_t)memset((void *)0x003A0370u, 0, 8);
+}
+
+long func_00307CD8(void) {
+    u32 *counter = (u32 *)0x00366528u;
+    if (*counter == 0u) {
+        memset((void *)0x00366530u, 0, 0x300u);
+    }
+    (*counter)++;
+    return (long)*counter;
+}
+long func_0030AE18(void) { /* DTR_Init */
+    u32 *counter = (u32 *)0x00367424u;
+    printf("DTR_Init: in (%d)\n", (int)*counter);
+    if (*counter == 0u) {
+        memset((void *)0x00367428u, 0, 2048);
+    }
+    (*counter)++;
+    printf("DTR_Init: out\n");
+    return 0;
+}
+/* ---- portados de KEEP_FALLBACK (lote 6/7): helpers puros sobre RAM del PS2 ---- */
+u32 func_00314AB8(u32 idx) {
+    u32 base = 0x003A2888u + idx * 820u;
+    u32 p = *(u32 *)(uintptr_t)(base + 16u);
+    u32 q = p + 128u;
+    func_0032F558(p, p + 256u);
+    if (*(u32 *)(uintptr_t)(p + 124u) < *(u32 *)(uintptr_t)(q + 124u)) return q;
+    return p;
+}
+
+u32 func_00314B80(u32 src_, u32 out_) {
+    const unsigned char *src = (const unsigned char *)(uintptr_t)src_;
+    u32 *out = (u32 *)(uintptr_t)out_;
+    int t1 = 0, a3 = 0, a2;
+    for (a2 = 0; a2 < 40; a2++) {
+        int bit = (src[a2 >> 3] >> (a2 & 7)) & 1;
+        if (bit) {
+            out[0] = 1u;
+            out[2] = (u32)t1;
+            out[3] = (u32)a3;
+            if ((a2 >= 16 && a2 < 32) || (a2 >= 35 && a2 < 39)) {
+                out[1] = 8u;
+                t1++;
+            } else {
+                a3++;
+                out[1] = 1u;
+                if ((a3 & 7) == 0) {
+                    t1++;
+                    a3 = 0;
+                }
+            }
+        } else {
+            out[0] = 0u;
+            out[2] = 0u;
+            out[3] = 0u;
+        }
+        out += 4;
+    }
+    return 1u;
+}
+
+u32 func_00314C30(u32 idx, u32 out_) {
+    if (idx < 4u) {
+        u32 s = *(u32 *)(uintptr_t)(0x00378188u + idx * 4u);
+        return (u32)(uintptr_t)strcpy((char *)(uintptr_t)out_, (const char *)(uintptr_t)s);
+    }
+    *(u8 *)(uintptr_t)out_ = *(const u8 *)(uintptr_t)0x00381EB8u;
+    return 0x00380000u;
+}
+
+/* ---- portados manualmente desde KEEP_FALLBACK (2026-12-27): solo los seguros ---- */
+
+/* 0x00316868: wrapper a sceIpuStopDMA(ctx+0x40+0x68); el helper es no-op en host, retorna 1. */
+u32 func_00316868(u32 a0) {
+    (void)a0;
+    return 1u;
+}
+
+/* 0x00316890: wrapper a sceIpuRestartDMA(ctx+0x40+0x68); el helper es no-op en host, retorna 1. */
+u32 func_00316890(u32 a0) {
+    (void)a0;
+    return 1u;
+}
+
+/* 0x0031A708: _skipMB0 (salto de macrobloque MPEG). Logica pura de estado; llama _sceMpegError (fallback) solo en el caso ctx+0x160==1. */
+u32 func_0031A708(u32 a0, u32 a1, u32 a2, u32 a3, u32 t0) {
+    u32 t1 = 1u;
+    u32 *s0 = (u32 *)(uintptr_t)t0;
+    u32 v0 = *(u32 *)(uintptr_t)(a0 + 0x820u);
+    u32 t2 = v0 * 320u;
+    v0 = t2 + a0;
+    *(u32 *)(uintptr_t)(v0 + 0x6DCu) = 1u;
+    *(u32 *)(uintptr_t)(a0 + 0x1C0u) = 1u;
+    v0 = *(u32 *)(uintptr_t)(a0 + 0x160u);
+    if (v0 != 2u) {
+        *(u32 *)(uintptr_t)(a1 + 0x0u) = 0u;
+        *(u32 *)(uintptr_t)(a1 + 0x14u) = 0u;
+        *(u32 *)(uintptr_t)(a1 + 0x10u) = 0u;
+        *(u32 *)(uintptr_t)(a1 + 0x4u) = 0u;
+    }
+    u32 v1 = *(u32 *)(uintptr_t)(a0 + 0x184u);
+    if (v1 != 3u) {
+        *(u32 *)(uintptr_t)(a2 + 0x0u) = 1u;
+    } else {
+        *(u32 *)(uintptr_t)(a2 + 0x0u) = 2u;
+    }
+    v0 = *(u32 *)(uintptr_t)(a0 + 0x184u);
+    v0 ^= 2u;
+    v0 = (v0 < 1u) ? 1u : 0u;
+    *(u32 *)(uintptr_t)(a3 + 0x0u) = v0;
+    *(u32 *)(uintptr_t)(a3 + 0x4u) = v0;
+    v1 = *(u32 *)(uintptr_t)(a0 + 0x160u);
+    if (v1 == 1u) {
+        extern void func_00317DA8(u32, u32);
+        func_00317DA8(a0, 0x00382250u);
+        t1 = 0u;
+    }
+    v1 = *s0;
+    v1 &= 0xFFFFFFFEu;
+    *s0 = v1;
+    return t1;
+}
+
+/* ---- portados manualmente (lote MPEG header parsers + syscall trampolin) ---- */
+
+/* 0x0031D4C8: trampolin a syscall 67 con global en 0x358398. */
+u32 func_0031D4C8(void) {
+    extern u32 func_0032EC90(u32, u32, u32, u32);
+    return func_0032EC90(*(u32 *)(uintptr_t)0x00358398u, 0u, 0u, 0u);
+}
+
+/* 0x0031BFF0: _groupOfPicturesHeader. */
+u32 func_0031BFF0(u32 s0) {
+    extern u32 func_0031A4B8(u32, u32);
+    extern u32 func_0031C628(u32);
+    u32 v0;
+    *(u32 *)(uintptr_t)(s0 + 0x000000FCu) = 0u;          /* 252 */
+    v0 = *(u32 *)(uintptr_t)(s0 + 0x00000860u);         /* 2144 */
+    *(u32 *)(uintptr_t)(s0 + 0x00000864u) = 1u;         /* 2148 */
+    v0 = v0 + 1u;
+    *(u32 *)(uintptr_t)(s0 + 0x0000085Cu) = v0;         /* 2140 */
+    func_0031A4B8(s0, 1u);
+    func_0031A4B8(s0, 5u);
+    func_0031A4B8(s0, 6u);
+    func_0031A4B8(s0, 1u);
+    func_0031A4B8(s0, 6u);
+    func_0031A4B8(s0, 6u);
+    v0 = func_0031A4B8(s0, 1u);
+    *(u32 *)(uintptr_t)(s0 + 0x000001B4u) = v0;         /* 436 */
+    v0 = func_0031A4B8(s0, 1u);
+    *(u32 *)(uintptr_t)(s0 + 0x000001B8u) = v0;         /* 440 */
+    return func_0031C628(s0);
+}
+
+/* 0x0031C9E8: _sequenceDisplayExtension. */
+u32 func_0031C9E8(u32 s0) {
+    extern u32 func_0031A4B8(u32, u32);
+    u32 v0;
+    func_0031A4B8(s0, 3u);
+    v0 = func_0031A4B8(s0, 1u);
+    if (v0 != 0u) {
+        func_0031A4B8(s0, 8u);
+        func_0031A4B8(s0, 8u);
+        v0 = func_0031A4B8(s0, 8u);
+        *(u32 *)(uintptr_t)(s0 + 0x00000154u) = v0;     /* 340 */
+    }
+    v0 = func_0031A4B8(s0, 14u);
+    *(u32 *)(uintptr_t)(s0 + 0x00000158u) = v0;         /* 344 */
+    func_0031A4B8(s0, 1u);
+    v0 = func_0031A4B8(s0, 14u);
+    *(u32 *)(uintptr_t)(s0 + 0x0000015Cu) = v0;         /* 348 */
+    return v0;
+}
+
+/* 0x0031CA78: _copyrightExtension. */
+u32 func_0031CA78(u32 s0) {
+    extern u32 func_0031A4B8(u32, u32);
+    u32 v0;
+    func_0031A4B8(s0, 1u);
+    func_0031A4B8(s0, 8u);
+    func_0031A4B8(s0, 1u);
+    func_0031A4B8(s0, 7u);
+    func_0031A4B8(s0, 1u);
+    func_0031A4B8(s0, 20u);
+    func_0031A4B8(s0, 1u);
+    func_0031A4B8(s0, 22u);
+    func_0031A4B8(s0, 1u);
+    v0 = func_0031A4B8(s0, 22u);
+    return v0;
+}
+
+/* 0x0031CB10: _pictureDisplayExtension. */
+u32 func_0031CB10(u32 s1) {
+    extern u32 func_0031A4B8(u32, u32);
+    u32 s3, s2, v0 = 0u, v1;
+    /* determinar s3 */
+    v0 = *(u32 *)(uintptr_t)(s1 + 0x0000014Cu);       /* 332 */
+    if (v0 != 0u) {
+        v0 = *(u32 *)(uintptr_t)(s1 + 0x00000194u);   /* 404 */
+        if (v0 != 0u) {
+            v1 = *(u32 *)(uintptr_t)(s1 + 0x00000188u); /* 392 */
+            s3 = (v1 != 0u) ? 3u : 2u;
+        } else {
+            s3 = 1u;
+        }
+    } else {
+        v1 = *(u32 *)(uintptr_t)(s1 + 0x00000184u);   /* 388 */
+        if (v1 == 3u) {
+            v0 = *(u32 *)(uintptr_t)(s1 + 0x00000194u); /* 404 */
+            s3 = (v0 != 0u) ? 3u : 2u;
+        } else {
+            s3 = 1u;
+        }
+    }
+    if ((s32)s3 <= 0) return v0;
+    s2 = 0u;
+    {
+        u32 s5 = s1 + 0x0000019Cu;   /* 412 */
+        u32 s4 = s1 + 0x000001A8u;   /* 424 */
+        while (s2 < s3) {
+            u32 s0 = s2 << 2;
+            v0 = func_0031A4B8(s1, 16u);
+            *(u32 *)(uintptr_t)(s5 + s0) = v0;
+            func_0031A4B8(s1, 1u);
+            s2 = s2 + 1u;
+            v0 = func_0031A4B8(s1, 16u);
+            *(u32 *)(uintptr_t)(s4 + s0) = v0;
+            v0 = func_0031A4B8(s1, 1u);
+        }
+        return v0;
+    }
+}
+
+/* 0x0031C090: _pictureHeader. */
+u32 func_0031C090(u32 s0) {
+    extern u32 func_0031A4B8(u32, u32);
+    extern u32 func_0031C628(u32);
+    extern long func_0031C830(void);
+    u32 s1;
+    u32 v0, v1;
+    u32 a0, a1;
+    s1 = func_0031A4B8(s0, 10u);
+    *(u32 *)(uintptr_t)(s0 + 0x00000160u) = func_0031A4B8(s0, 3u);   /* 352 */
+    func_0031A4B8(s0, 16u);
+    v1 = *(u32 *)(uintptr_t)(s0 + 0x00000160u);
+    if ((v1 - 2u) < 2u) {
+        *(u32 *)(uintptr_t)(s0 + 0x00000164u) = func_0031A4B8(s0, 1u); /* 356 */
+        *(u32 *)(uintptr_t)(s0 + 0x00000168u) = func_0031A4B8(s0, 3u); /* 360 */
+        v1 = *(u32 *)(uintptr_t)(s0 + 0x00000160u);
+    }
+    if (v1 == 3u) {
+        *(u32 *)(uintptr_t)(s0 + 0x0000016Cu) = func_0031A4B8(s0, 1u); /* 364 */
+        *(u32 *)(uintptr_t)(s0 + 0x00000170u) = func_0031A4B8(s0, 3u); /* 368 */
+    }
+    while (1) {
+        v0 = func_0031A4B8(s0, 1u);
+        if (v0 == 0u) break;
+        func_0031C830();
+    }
+    func_0031C628(s0);
+    v1 = *(u32 *)(uintptr_t)(s0 + 0x00000160u);
+    a1 = 0u;
+    a0 = 0u;
+    if (v1 != 3u) {
+        if (s1 == 0u) {
+            /* a0 stays 0, a1 stays 0 */
+        } else {
+            if ((s32)s1 < 0) {
+                v0 = *(u32 *)(uintptr_t)(s0 + 0x00000864u);
+                a1 = (v0 < 1u) ? 1u : 0u;
+                *(u32 *)(uintptr_t)(s0 + 0x00000864u) = 0u;
+            } else {
+                *(u32 *)(uintptr_t)(s0 + 0x00000864u) = 0u;
+            }
+            a0 = s1;
+        }
+    }
+    v0 = *(u32 *)(uintptr_t)(s0 + 0x0000085Cu);
+    v1 = v0 + s1;
+    *(u32 *)(uintptr_t)(s0 + 0x000001BCu) = v1;            /* 444 */
+    if (a1 != 0u && !(a0 < s1)) {
+        *(u32 *)(uintptr_t)(s0 + 0x000001BCu) = v1 + 1024u;
+    }
+    v0 = *(u32 *)(uintptr_t)(s0 + 0x00000860u);
+    a0 = *(u32 *)(uintptr_t)(s0 + 0x000001BCu);
+    v1 = (v0 < a0) ? 1u : 0u;
+    if (v1 != 0u) v0 = a0;
+    *(u32 *)(uintptr_t)(s0 + 0x00000860u) = v0;
+    return v0;
+}
+/* ---- portados manualmente (2026-12-27): KEEP_FALLBACK seguros de la lista de 15 ---- */
+
+/* 0x0031F388: wrapper directo a sceCdLayerSearchFile (0x31F088) con layer=0. */
+s32 func_0031F388(u32 a0, u32 a1) {
+    return sceCdLayerSearchFile(a0, a1, 0u);
+}
+
+/* 0x0031F800: _sceCdSC: mapea codigos 0x80xx a punteros de estado CD globales y escribe en *out. */
+s32 func_0031F800(u32 code, u32 out) {
+    u32 v0;
+    u32 *p = (u32 *)(uintptr_t)out;
+    switch (code) {
+        case 0x8001u: v0 = *(u32 *)(uintptr_t)0x003683E8u; break;
+        case 0x8003u: v0 = 0x00368440u; break;
+        case 0x8002u: v0 = 0x003684C0u; break;
+        case 0x8004u: v0 = 0x00369590u; break;
+        case 0x8011u:
+            v0 = *(u32 *)(uintptr_t)0x003683ECu;
+            if (p) *p = v0;
+            return 1;
+        case 0x8013u: v0 = 0x003695C0u; break;
+        case 0x8012u: v0 = 0x00369A00u; break;
+        case 0x8014u: v0 = 0x00369F40u; break;
+        default: v0 = 0u; break;
+    }
+    if (p) *p = v0;
+    return 1;
+}
+
+/* ---- port manual: 0x003321B0 func_003321B0: asignacion/reciclado de bloque en pool (locks host-stub no-op). ---- */
+u32 func_003321B0(u32 pool) {
+    DIntr();
+    u32 count = *(u32 *)(uintptr_t)(pool + 8u);
+    u32 idx = 0;
+    if ((s32)count > 0) {
+        u32 base = *(u32 *)(uintptr_t)(pool + 4u);
+        u32 s0 = base;
+        u32 one = 1;
+        for (;;) {
+            u32 flags = *(u32 *)(uintptr_t)(s0 + 16u);
+            if (flags & 1u) {
+                idx++;
+                if (idx < count) {
+                    s0 += 64u;
+                    continue;
+                }
+                break;
+            }
+            *(u32 *)(uintptr_t)(s0 + 16u) = (idx << 16) | 5u;
+            u32 c = *(u32 *)(uintptr_t)(pool + 0u);
+            u32 nv = c + 1u;
+            u32 store24;
+            if (nv != one) {
+                *(u32 *)(uintptr_t)(pool + 0u) = nv;
+                store24 = nv;
+            } else {
+                *(u32 *)(uintptr_t)(pool + 0u) = c + 2u;
+                store24 = 1;
+            }
+            *(u32 *)(uintptr_t)(s0 + 20u) = s0;
+            func_003382B8();
+            *(u32 *)(uintptr_t)(s0 + 24u) = store24;
+            return s0;
+        }
+    }
+    func_003382B8();
+    return 0;
+}
+
+/* ---- portados desde KEEP_FALLBACK (lote 15): solo los seguros / host-mapeables ---- */
+extern long func_0032EC60(long a, long b, long c, long d);
+extern long func_0032EC80(long a, long b, long c, long d);
+extern long func_0032ECA0(long a, long b, long c, long d);
+extern s32 iWakeupThread(s32 id);
+
+/* 0x003328E0 */
+long func_003328E0(u32 a0) {
+    u32 a1 = *(u32 *)(uintptr_t)(a0 + 0x34u);
+    u32 a2 = *(u32 *)(uintptr_t)(a1 + 0x40u);
+    u32 v0 = *(u32 *)(uintptr_t)(a2 + 0x0Cu);
+    if (v0) {
+        v0 = *(u32 *)(uintptr_t)(a2 + 0x10u);
+        *(u32 *)(uintptr_t)(v0 + 0x3Cu) = a1;
+    } else {
+        *(u32 *)(uintptr_t)(a2 + 0x0Cu) = a1;
+    }
+    *(u32 *)(uintptr_t)(a2 + 0x10u) = a1;
+    *(u32 *)(uintptr_t)(a1 + 0x20u) = *(u32 *)(uintptr_t)(a0 + 0x14u);
+    *(u32 *)(uintptr_t)(a1 + 0x1Cu) = *(u32 *)(uintptr_t)(a0 + 0x1Cu);
+    *(u32 *)(uintptr_t)(a1 + 0x24u) = *(u32 *)(uintptr_t)(a0 + 0x20u);
+    *(u32 *)(uintptr_t)(a1 + 0x0Cu) = *(u32 *)(uintptr_t)(a0 + 0x24u);
+    *(u32 *)(uintptr_t)(a1 + 0x28u) = *(u32 *)(uintptr_t)(a0 + 0x28u);
+    *(u32 *)(uintptr_t)(a1 + 0x2Cu) = *(u32 *)(uintptr_t)(a0 + 0x2Cu);
+    *(u32 *)(uintptr_t)(a1 + 0x30u) = *(u32 *)(uintptr_t)(a0 + 0x30u);
+    *(u32 *)(uintptr_t)(a1 + 0x34u) = *(u32 *)(uintptr_t)(a0 + 0x10u);
+    {
+        s32 x = *(s32 *)(uintptr_t)(a2 + 0x00u);
+        if (x >= 0 && *(u32 *)(uintptr_t)(a2 + 0x04u) == 0u) {
+            return iWakeupThread(x);
+        }
+        return (long)*(u32 *)(uintptr_t)(a2 + 0x04u);
+    }
+}
+
+/* 0x003330A0 */
+long func_003330A0(void) {
+    if (*(s32 *)(uintptr_t)0x0036AB28u != -1) {
+        return *(s32 *)(uintptr_t)0x0036AB28u;
+    }
+    {
+        u32 param[4] = {0u, 1u, 1u, 0u};
+        *(s32 *)(uintptr_t)0x0036AB28u = (s32)func_0032EC60((long)(uintptr_t)param, 0, 0, 0);
+        *(s32 *)(uintptr_t)0x0036AB2Cu = (s32)func_0032EC60((long)(uintptr_t)param, 0, 0, 0);
+        return *(s32 *)(uintptr_t)0x0036AB2Cu;
+    }
+}
+
+/* 0x00333110 */
+long func_00333110(void) {
+    long count = 0;
+    int i;
+    func_003330A0();
+    func_0032ECA0(*(long *)(uintptr_t)0x0036AB28u, 0, 0, 0);
+    for (i = 0; i < 32; i++) {
+        if (*(u32 *)(uintptr_t)(0x003BC540u + (u32)i * 16u + 4u)) count++;
+    }
+    func_0032EC80(*(long *)(uintptr_t)0x0036AB28u, 0, 0, 0);
+    return count;
+}
+
+/* 0x00333308 */
+long func_00333308(u32 a0) {
+    func_003330A0();
+    func_0032ECA0(*(long *)(uintptr_t)0x0036AB28u, 0, 0, 0);
+    if (a0 >= 32u) {
+        func_0032EC80(*(long *)(uintptr_t)0x0036AB28u, 0, 0, 0);
+        return 0;
+    }
+    {
+        u32 p = 0x003BC540u + (a0 << 4);
+        func_0032EC80(*(long *)(uintptr_t)0x0036AB28u, 0, 0, 0);
+        return (long)p;
+    }
+}
+
+/* 0x00333788 */
+long func_00333788(void) {
+    if (*(s32 *)(uintptr_t)0x0036AB24u == -1) {
+        u32 param[4] = {0u, 1u, 1u, 0u};
+        *(s32 *)(uintptr_t)0x0036AB24u = (s32)func_0032EC60((long)(uintptr_t)param, 0, 0, 0);
+    }
+    func_0032ECA0(*(long *)(uintptr_t)0x0036AB24u, 0, 0, 0);
+    return 0;
+}
+
+/* 0x003337B8 */
+long func_003337B8(void) {
+    return func_0032EC80(*(long *)(uintptr_t)0x0036AB24u, 0, 0, 0);
+}
+/* 0x00339058 - InsertAlarm: helper puro, inserta alarma en lista enlazada ordenada por tiempo (sin HW/COP0) */
+void func_00339058(u32 a0) {
+    u32 alarm = a0;
+    u32 global = 0x0036BAD0u;
+    unsigned long long t_alarm;
+    u32 prev = 0;
+    u32 node;
+    t_alarm = *(unsigned long long *)(uintptr_t)(alarm + 32u) +
+              *(unsigned long long *)(uintptr_t)(alarm + 16u) -
+              *(unsigned long long *)(uintptr_t)(alarm + 24u);
+    node = *(u32 *)(uintptr_t)(global + 24u);
+    while (node != 0u) {
+        unsigned long long t_node = *(unsigned long long *)(uintptr_t)(node + 32u) +
+                                    *(unsigned long long *)(uintptr_t)(node + 16u) -
+                                    *(unsigned long long *)(uintptr_t)(node + 24u);
+        if (t_alarm < t_node) break;
+        prev = node;
+        node = *(u32 *)(uintptr_t)(prev + 0u);
+    }
+    *(u32 *)(uintptr_t)(alarm + 4u) = prev;
+    *(u32 *)(uintptr_t)(alarm + 0u) = node;
+    if (node != 0u) *(u32 *)(uintptr_t)(node + 4u) = alarm;
+    if (prev != 0u) *(u32 *)(uintptr_t)(prev + 0u) = alarm;
+    else *(u32 *)(uintptr_t)(global + 24u) = alarm;
+}
+
+/* ---- portados manualmente (2026-12-27): KEEP_FALLBACK seguros de la lista de 15 (timers: helpers puros sobre RAM) ---- */
+
+/* 0x003390E0 UnlinkAlarm */
+u32 UnlinkAlarm(u32 a0) {
+    u32 v0 = *(u32 *)(uintptr_t)(a0 + 4u);
+    u32 v1 = *(u32 *)(uintptr_t)(a0 + 0u);
+    if (v0 != 0u) {
+        *(u32 *)(uintptr_t)(v0 + 0u) = v1;
+    } else {
+        *(u32 *)(uintptr_t)0x0036BAE8u = v1;
+    }
+    if (v1 != 0u) {
+        v0 = *(u32 *)(uintptr_t)(a0 + 4u);
+        *(u32 *)(uintptr_t)(v1 + 4u) = v0;
+    }
+    *(u32 *)(uintptr_t)(a0 + 4u) = 0u;
+    return v1;
+}
+
+/* 0x00339490 iAllocTimerCounter */
+u32 iAllocTimerCounter(void) {
+    u32 a3 = 0x0036BAD0u;
+    u32 a2 = *(u32 *)(uintptr_t)(a3 + 20u);
+    if (a2 == 0u) {
+        return 0x80008005u;
+    }
+    u32 v0 = *(u32 *)(uintptr_t)(a3 + 16u);
+    u32 a1 = a2 << 4;
+    u32 a0 = *(u32 *)(uintptr_t)(a2 + 0u);
+    v0 = v0 + 1u;
+    *(u32 *)(uintptr_t)(a2 + 40u) = 0u;
+    *(u32 *)(uintptr_t)(a3 + 16u) = v0;
+    *(u32 *)(uintptr_t)(a2 + 12u) = 0u;
+    *(u32 *)(uintptr_t)(a3 + 20u) = a0;
+    *(unsigned long long *)(uintptr_t)(a2 + 24u) = 0ull;
+    u32 v1 = *(u32 *)(uintptr_t)(a3 + 12u);
+    v1 = v1 + 1u;
+    *(u32 *)(uintptr_t)(a3 + 12u) = v1;
+    v0 = *(u32 *)(uintptr_t)(a3 + 12u);
+    v0 = v0 << 1;
+    v0 = v0 & 0x000003FEu;
+    v0 = v0 | 1u;
+    *(u32 *)(uintptr_t)(a2 + 8u) = v0;
+    v0 = *(u32 *)(uintptr_t)(a2 + 8u);
+    return a1 | v0;
+}
+
+/* 0x00339500 AllocTimerCounter */
+u32 AllocTimerCounter(void) {
+    u32 s0 = (u32)DIntr();
+    u32 s1 = iAllocTimerCounter();
+    if (s0 != 0u) func_003382B8();
+    return s1;
+}
+
+/* 0x00339548 iFreeTimerCounter */
+u32 iFreeTimerCounter(u32 a0) {
+    u32 v0 = a0 >> 10;
+    u32 s0 = v0 << 6;
+    if ((s32)a0 < 0) return 0x80008002u;
+    v0 = a0 & 0x000003FFu;
+    u32 v1 = *(u32 *)(uintptr_t)(s0 + 8u);
+    if (v0 != v1) return 0x80008002u;
+    u32 s1 = 0x0036BAD0u;
+    v1 = *(u32 *)(uintptr_t)(s1 + 28u);
+    if (v1 == a0) return 0x80000010u;
+    v0 = *(u32 *)(uintptr_t)(s0 + 12u);
+    v0 = v0 & 0x00000002u;
+    if (v0 != 0u) UnlinkAlarm(s0);
+    *(u32 *)(uintptr_t)(s0 + 8u) = 0u;
+    *(u32 *)(uintptr_t)(s0 + 12u) = 0u;
+    u32 a4 = *(u32 *)(uintptr_t)(s1 + 20u);
+    v1 = *(u32 *)(uintptr_t)(s1 + 16u);
+    *(u32 *)(uintptr_t)(s0 + 0u) = a4;
+    v1 = v1 - 1u;
+    *(u32 *)(uintptr_t)(s1 + 20u) = s0;
+    *(u32 *)(uintptr_t)(s1 + 16u) = v1;
+    return 0u;
+}
+
+/* 0x003395E8 func_003395E8 */
+u32 func_003395E8(u32 a0) {
+    u32 s1 = (u32)DIntr();
+    u32 v0 = iFreeTimerCounter(a0);
+    if (s1 != 0u) func_003382B8();
+    return v0;
+}
+
+/* 0x00339638 iGetTimerUsedUnusedCounters */
+u32 iGetTimerUsedUnusedCounters(u32 a0, u32 a1) {
+    u32 base = 0x0036BAD0u;
+    s32 v0 = *(s32 *)(uintptr_t)(base + 8u);
+    if (v0 < 0) return 0x80008001u;
+    if (a0 != 0u) {
+        u32 used = *(u32 *)(uintptr_t)(base + 16u);
+        *(u32 *)(uintptr_t)a0 = used;
+    }
+    if (a1 != 0u) {
+        u32 used = *(u32 *)(uintptr_t)(base + 16u);
+        u32 free = 128u - used;
+        *(u32 *)(uintptr_t)a1 = free;
+    }
+    return 0u;
+}
+
+/* 0x00339688 GetTimerUsedUnusedCounters */
+u32 GetTimerUsedUnusedCounters(u32 a0, u32 a1) {
+    u32 s2 = (u32)DIntr();
+    u32 v0 = iGetTimerUsedUnusedCounters(a0, a1);
+    if (s2 != 0u) func_003382B8();
+    return v0;
+}
+
+/* ---- portados manualmente (2026-12-27): KEEP_FALLBACK seguros adicionales de la lista de 15 ---- */
+
+/* 0x003399D0 func_003399D0 */
+long func_003399D0(u32 a0) {
+    if ((s32)a0 < 0) return -1;
+    u32 node = (a0 >> 10) << 6;
+    u32 id = *(u32 *)(uintptr_t)(node + 8u);
+    if ((a0 & 0x000003FFu) != id) return -1;
+    u32 flags = *(u32 *)(uintptr_t)(node + 12u);
+    if ((flags & 1u) == 0u) return 0;
+    unsigned long long v1 = *(unsigned long long *)(uintptr_t)(node + 24u);
+    unsigned long long v0 = *(unsigned long long *)(uintptr_t)(node + 16u);
+    return (long)(v0 - v1);
+}
+
+/* 0x00339A18 func_00339A18 */
+long func_00339A18(u32 a0) {
+    u32 s1 = (u32)DIntr();
+    long v0 = func_003399D0(a0);
+    if (s1 != 0u) func_003382B8();
+    return v0;
+}
+/* ---- portados manualmente (2026-12-27): KEEP_FALLBACK seguros de la lista de 15 (SIF reboot notify: RAM/tablas) ---- */
+
+/* 0x0033A260 sceSifSetRebootNotifyBuffer */
+long sceSifSetRebootNotifyBuffer(u32 a0, u32 a1) {
+    u32 old = *(u32 *)(uintptr_t)0x0036BAF0u;
+    u32 dintr = (u32)DIntr();
+    *(u32 *)(uintptr_t)0x0036BAF4u = a1;
+    *(u32 *)(uintptr_t)0x0036BAF0u = a0;
+    if (a0) memset((void *)(uintptr_t)a0, 0, (size_t)a1 << 4);
+    if (dintr) func_003382B8();
+    return (long)old;
+}
+
+/* 0x0033A2E0 sceSifAddRebootNotifyHandler */
+long sceSifAddRebootNotifyHandler(u32 a0, u32 a1, u32 a2) {
+    u32 idx = a0;
+    u32 cb = a1;
+    u32 arg = a2;
+    u32 table;
+    u32 max;
+    if ((s32)idx < 0) {
+        idx = idx & 0x7FFFFFFFu;
+        table = 0x003AF0C8u;
+        max = 32u;
+    } else {
+        table = *(u32 *)(uintptr_t)0x0036BAF0u;
+        max = *(u32 *)(uintptr_t)0x0036BAF4u;
+    }
+    if (idx >= max) return (long)0x80000069u;
+    u32 dintr = (u32)DIntr();
+    u32 slot = table + (idx << 4);
+    *(u32 *)(uintptr_t)(slot + 0u) = cb;
+    *(u32 *)(uintptr_t)(slot + 4u) = arg;
+    *(u32 *)(uintptr_t)(slot + 8u) = 0x0038BDF0u;
+    if (dintr) func_003382B8();
+    return 0;
+}
+
+/* 0x0033A398 sceSifRemoveRebootNotifyHandler */
+long sceSifRemoveRebootNotifyHandler(u32 a0) {
+    u32 idx = a0;
+    u32 table;
+    u32 max;
+    if ((s32)idx < 0) {
+        idx = idx & 0x7FFFFFFFu;
+        table = 0x003AF0C8u;
+        max = 32u;
+    } else {
+        table = *(u32 *)(uintptr_t)0x0036BAF0u;
+        max = *(u32 *)(uintptr_t)0x0036BAF4u;
+    }
+    if (idx >= max) return -105;
+    u32 slot = table + (idx << 4);
+    *(u32 *)(uintptr_t)(slot + 0u) = 0u;
+    return 0;
 }
