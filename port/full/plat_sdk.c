@@ -4544,3 +4544,15 @@ long sceSifRemoveRebootNotifyHandler(u32 a0) {
     *(u32 *)(uintptr_t)(slot + 0u) = 0u;
     return 0;
 }
+/* ---- portados manualmente: funciones simples (lote A) ---- */
+/* 0x00302548: envia comando SIF 11 si el estado (0x36D228) esta activo; sin IOP en host -> no-op. */
+void func_00302548(u32 a0) { (void)a0; }
+
+/* 0x00314DA0: setter de global en 0x368198, devuelve valor previo; tambien escribe gp en 0x36819C. */
+u32 func_00314DA0(u32 a0) {
+    u32 *g = (u32 *)(uintptr_t)0x368198u;
+    u32 prev = *g;
+    *g = a0;
+    *(u32 *)(uintptr_t)0x36819Cu = 0; /* gp no aplica en host */
+    return prev;
+}

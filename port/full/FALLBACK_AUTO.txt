@@ -1,5 +1,5 @@
 # generado por port/tools/link_full.py: funciones del JUEGO sin C que corren por el RELLENO TEMPORAL (C++ de PS2Recomp en
-# bt2full, port/full/recomp_shim.cpp). 269 funciones; esa cifra tiene que bajar a 0. Se apaga con link_full.py --no-fallback.
+# bt2full, port/full/recomp_shim.cpp). 267 funciones; esa cifra tiene que bajar a 0. Se apaga con link_full.py --no-fallback.
 00100258 func_00100258                    juego<2D0000
 00300898 func_00300898                    SDK 300000-33B5F8
 003009D8 func_003009D8                    SDK 300000-33B5F8
@@ -13,7 +13,6 @@
 00301D90 func_00301D90                    SDK 300000-33B5F8
 00301F50 func_00301F50                    SDK 300000-33B5F8
 00302278 func_00302278                    SDK 300000-33B5F8
-00302548 func_00302548                    SDK 300000-33B5F8
 003025A0 func_003025A0                    SDK 300000-33B5F8
 00302668 func_00302668                    SDK 300000-33B5F8
 003027A8 func_003027A8                    SDK 300000-33B5F8
@@ -91,7 +90,6 @@
 003149F8 func_003149F8                    SDK 300000-33B5F8
 00314A50 func_00314A50                    SDK 300000-33B5F8
 00314B20 func_00314B20                    SDK 300000-33B5F8
-00314DA0 func_00314DA0                    SDK 300000-33B5F8
 003153F0 func_003153F0                    SDK 300000-33B5F8
 003159B8 func_003159B8                    SDK 300000-33B5F8
 00315B70 func_00315B70                    SDK 300000-33B5F8
